@@ -95,6 +95,15 @@ export const FootnoteLinksBack: Story = {
   },
 };
 
+export const FootnotesOutsideSections: Story = {
+  name: '각주 목록은 마지막 섹션 밖에 둔다',
+  tags: ['!dev'],
+  args: { body: FOOTNOTED },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('region', { name: '각주' }).parentElement).toBe(articleOf(canvasElement));
+  },
+};
+
 export const SingleTilde: Story = {
   name: '물결표 하나는 취소선으로 읽지 않는다',
   tags: ['!dev'],
