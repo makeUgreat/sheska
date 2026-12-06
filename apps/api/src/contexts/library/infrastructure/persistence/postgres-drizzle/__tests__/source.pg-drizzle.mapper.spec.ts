@@ -89,6 +89,14 @@ describe('SourcePgDrizzleMapper', () => {
     expect(row).toMatchObject({ project: 'siru' });
   });
 
+  it('부제를 부제 열로 변환한다', () => {
+    const source = buildSource({ frontmatter: { 'sub-title': '빈 조회 줄이기' } });
+
+    const row = SourcePgDrizzleMapper.toInsert(source);
+
+    expect(row).toMatchObject({ subtitle: '빈 조회 줄이기' });
+  });
+
   it('Source aggregate를 source insert row로 변환한다', () => {
     const source = buildSource();
 
@@ -103,6 +111,7 @@ describe('SourcePgDrizzleMapper', () => {
       seriesOrder: null,
       project: null,
       title: 'Notes/source.md',
+      subtitle: null,
       fingerprint: sha256Hex('# Source note'),
       sizeBytes: sourceContentByteSize('# Source note'),
     });

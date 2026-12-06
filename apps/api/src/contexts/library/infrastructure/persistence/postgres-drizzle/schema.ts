@@ -17,6 +17,7 @@ export const sources = pgTable(
     seriesOrder: integer('series_order'),
     project: text('project'),
     title: text('title').notNull(),
+    subtitle: text('subtitle'),
     fingerprint: text('fingerprint').notNull(),
     sizeBytes: integer('size_bytes').notNull(),
     titleSearchVector: tsvector('title_search_vector')

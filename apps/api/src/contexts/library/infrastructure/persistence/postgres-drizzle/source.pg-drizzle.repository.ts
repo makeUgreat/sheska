@@ -110,6 +110,7 @@ export class SourcePgDrizzleRepository implements SourceRepository {
           seriesOrder: sourceInsert.seriesOrder,
           project: sourceInsert.project,
           title: sourceInsert.title,
+          subtitle: sourceInsert.subtitle,
           body: sourceInsert.body,
           fingerprint: sourceInsert.fingerprint,
           sizeBytes: sourceInsert.sizeBytes,
