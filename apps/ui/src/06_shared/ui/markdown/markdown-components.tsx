@@ -4,6 +4,8 @@ import { type Components } from 'react-markdown';
 import { CodeBlock, isMathBlock, useInsideCodeBlock } from './code-block';
 import { FootnoteBackLink, FootnoteRef } from './footnote/footnote-link';
 import { FootnoteItem, FootnoteList, FootnoteSection, useInsideFootnotes } from './footnote/footnote-list';
+import { FootnoteMark } from './footnote/footnote-mark';
+import { FOOTNOTE_MARK_ELEMENT } from './footnote/rehype-footnote-mark';
 import { MarkdownImage } from './markdown-image';
 import { CALLOUT_ELEMENT, CALLOUT_TITLE_ELEMENT, WIKI_LINK_ELEMENT } from '../../lib/markdown';
 import { Callout, CalloutTitle } from './obsidian/callout';
@@ -257,4 +259,5 @@ export const MARKDOWN_COMPONENTS = {
     </Callout>
   ),
   [CALLOUT_TITLE_ELEMENT]: CalloutTitle,
+  [FOOTNOTE_MARK_ELEMENT]: (props: ComponentProps<typeof FootnoteMark>) => <FootnoteMark {...props} className={BELOW_HEADER} />,
 } as Components;

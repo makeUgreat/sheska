@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { hasCodeBlock, hasMath, MARKDOWN_PLUGINS, parseMarkdown } from '../../lib/markdown';
 import { FOOTNOTE_OPTIONS } from './footnote/footnote-list';
+import { rehypeFootnoteMark } from './footnote/rehype-footnote-mark';
 import { MARKDOWN_COMPONENTS } from './markdown-components';
 import { type RehypePlugins } from './markdown-highlight';
 import { rehypeSection } from './rehype-section';
@@ -50,7 +51,10 @@ function useRehypePlugins(body: string) {
   const math = useLazyPlugin(hasMath(tree), loadMath);
   const highlight = useLazyPlugin(hasCodeBlock(tree), loadHighlight);
 
-  return useMemo(() => [rehypeSection, ...[math, highlight].filter((plugin) => plugin !== undefined)], [math, highlight]);
+  return useMemo(
+    () => [rehypeFootnoteMark, rehypeSection, ...[math, highlight].filter((plugin) => plugin !== undefined)],
+    [math, highlight],
+  );
 }
 
 /**

@@ -95,6 +95,53 @@ export const FootnoteLinksBack: Story = {
   },
 };
 
+const previewOf = (label: string) => within(document.body).queryByRole('note', { name: `각주 ${label}` });
+
+export const FootnoteHoverPreview: Story = {
+  name: '마우스를 각주 표시에 올리면 각주 내용을 카드로 미리 보여 준다',
+  tags: ['!dev'],
+  args: { body: FOOTNOTED },
+  play: async ({ canvas, userEvent }) => {
+    const ref = canvas.getByRole('link', { name: '1' });
+
+    await userEvent.hover(ref);
+    await waitFor(() => expect(previewOf('1')?.textContent).toContain('Smith & Smith'));
+
+    await userEvent.unhover(ref);
+    await waitFor(() => expect(previewOf('1')).toBeNull());
+  },
+};
+
+export const FootnoteTapPreview: Story = {
+  name: '터치로 각주 표시를 처음 누르면 이동하지 않고 카드를 열고, Esc로 닫는다',
+  tags: ['!dev'],
+  args: { body: FOOTNOTED },
+  play: async ({ canvas, userEvent }) => {
+    const ref = canvas.getByRole('link', { name: '1' });
+    const before = window.location.hash;
+
+    await userEvent.pointer({ keys: '[TouchA]', target: ref });
+    await expect(previewOf('1')).not.toBeNull();
+    await expect(window.location.hash).toBe(before);
+
+    await userEvent.keyboard('{Escape}');
+    await expect(previewOf('1')).toBeNull();
+  },
+};
+
+export const FootnoteKeyboardPreview: Story = {
+  name: '키보드로 각주 표시에 오면 카드를 열고, 떠나면 닫는다',
+  tags: ['!dev'],
+  args: { body: FOOTNOTED },
+  play: async ({ userEvent }) => {
+    await userEvent.tab();
+    await waitFor(() => expect(previewOf('1')).not.toBeNull());
+
+    await userEvent.tab();
+    await waitFor(() => expect(previewOf('1')).toBeNull());
+  },
+};
+
 export const FootnotesOutsideSections: Story = {
   name: '각주 목록은 마지막 섹션 밖에 둔다',
   tags: ['!dev'],
