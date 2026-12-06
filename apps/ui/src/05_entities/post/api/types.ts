@@ -15,6 +15,7 @@ import {
 export type PostSeries = PostSeriesResponse;
 
 export type PostSummary = PostSummaryResponse & {
+  subtitle?: string | null;
   series?: PostSeries | null;
   project?: string | null;
 } & Partial<Pick<PostSearchResultResponse, 'similarity' | 'snippet'>>;

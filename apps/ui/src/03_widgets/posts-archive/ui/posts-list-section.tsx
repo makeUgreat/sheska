@@ -502,6 +502,7 @@ export function PostsListSection({ search, filter, state }: { search: PostsSearc
                   id: post.postId,
                   href: `/posts/${post.postId}`,
                   title: <Highlighted text={post.title} query={highlight} />,
+                  subtitle: post.subtitle,
                   meta: postMeta(post, isSearching),
                   detail: isSearching ? (
                     post.snippet && (
