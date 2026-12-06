@@ -96,9 +96,8 @@ function appAt(initialEntry: string, client: HttpClient = buildStoryHttpClient()
 }
 
 /** scroll 위치를 재려면 문서가 화면보다 길어야 한다. play가 뒤로 가기를 하도록 router를 넘긴다. */
-function scrollableAppAt(initialEntry: string) {
+function scrollableAppAt(initialEntry: string, client: HttpClient = buildStoryHttpClient()) {
   const rendered: { router?: Router } = {};
-  const client = buildStoryHttpClient();
   const render = () => (
     <div style={{ display: 'grid', minHeight: SCROLLABLE_HEIGHT }}>
       <StoryApp
@@ -253,5 +252,58 @@ export const BackRestoresScroll: Story = {
     if (!router) throw new Error('the app router is not rendered');
     await router.navigate(-1);
     await waitFor(() => expect(window.scrollY).toBe(LEAVING_SCROLL_Y));
+  },
+};
+
+const FILLER = Array.from({ length: 40 }, (_, index) => `${index + 1}번째 문단.`);
+
+const FOOTNOTED_SOURCE: GetSourceResponse = {
+  ...SOURCE_DETAIL,
+  body: ['# Source note', '', '각주가 달린 문장.[^1]', '', ...FILLER.flatMap((line) => [line, '']), '[^1]: 각주 내용.'].join('\n'),
+};
+
+function footnotedClient() {
+  const fallback = buildStoryHttpClient();
+
+  return buildStoryHttpClient({
+    get: fn((path: string) =>
+      path === '/sources/source-1' ? Promise.resolve(FOOTNOTED_SOURCE) : (fallback.get as unknown as HttpCall)(path),
+    ),
+  });
+}
+
+const footnoteScroll = scrollableAppAt('/sources/source-1', footnotedClient());
+
+const inViewport = (element: Element) => {
+  const { top, bottom } = element.getBoundingClientRect();
+  return top >= 0 && bottom <= window.innerHeight;
+};
+
+export const HashLinkMovesOnce: Story = {
+  name: '같은 페이지의 # 링크는 목적지로 한 번에 이동하고, 뒤로 가면 떠난 자리로 돌아간다',
+  tags: ['!dev'],
+  render: footnoteScroll.render,
+  play: async ({ canvas, userEvent }) => {
+    const ref = await canvas.findByRole('link', { name: '1' });
+    const { router } = footnoteScroll.rendered;
+    if (!router) throw new Error('the app router is not rendered');
+
+    await userEvent.click(ref);
+    const note = document.getElementById(ref.getAttribute('href')?.slice(1) ?? '');
+    if (!note) throw new Error('the footnote is not rendered');
+    await waitFor(async () => {
+      await expect(router.state.location.hash).toBe(ref.getAttribute('href'));
+      await expect(inViewport(note)).toBe(true);
+    });
+    const atNote = window.scrollY;
+
+    await userEvent.click(canvas.getByRole('link', { name: '본문의 1번 각주 자리로' }));
+    await waitFor(async () => {
+      await expect(router.state.location.hash).toBe(`#${ref.id}`);
+      await expect(inViewport(ref)).toBe(true);
+    });
+
+    await router.navigate(-1);
+    await waitFor(() => expect(window.scrollY).toBe(atNote));
   },
 };
