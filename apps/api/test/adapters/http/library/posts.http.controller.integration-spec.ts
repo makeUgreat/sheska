@@ -237,6 +237,7 @@ describe('PostsHttpController', () => {
             postId: 'post-1',
             sourceId: 'source-1',
             title: '테스트 포스트',
+            subtitle: '빈 조회 줄이기',
             viewCount: 0,
             summary: { kind: 'completed', sentences: ['첫 문장임', '둘째 문장임'], model: 'claude-haiku-5-5' },
             series: { name: 'RAG', position: 2, total: 5 },
@@ -257,6 +258,7 @@ describe('PostsHttpController', () => {
           postId: 'post-1',
           sourceId: 'source-1',
           title: '테스트 포스트',
+          subtitle: '빈 조회 줄이기',
           viewCount: 0,
           summary: { status: 'ready', lines: ['첫 문장임', '둘째 문장임'] },
           series: { name: 'RAG', position: 2, total: 5 },
@@ -349,6 +351,7 @@ describe('PostsHttpController', () => {
         posts: [
           {
             postId: 'post-1',
+            subtitle: null,
             sourceId: 'source-1',
             title: 'TypeScript 입문',
             viewCount: 0,
@@ -375,6 +378,7 @@ describe('PostsHttpController', () => {
       expect(body.posts).toEqual([
         {
           postId: 'post-1',
+          subtitle: null,
           sourceId: 'source-1',
           title: 'TypeScript 입문',
           viewCount: 0,
@@ -522,6 +526,7 @@ describe('PostsHttpController', () => {
         postId: 'post-1',
         sourceId: 'source-1',
         title: '테스트 포스트',
+        subtitle: '빈 조회 줄이기',
         viewCount: 1,
         summary: { kind: 'failed' },
         series: {
@@ -546,6 +551,7 @@ describe('PostsHttpController', () => {
         postId: 'post-1',
         sourceId: 'source-1',
         title: '테스트 포스트',
+        subtitle: '빈 조회 줄이기',
         viewCount: 1,
         summary: { status: 'failed' },
         createdAt: now.toISOString(),

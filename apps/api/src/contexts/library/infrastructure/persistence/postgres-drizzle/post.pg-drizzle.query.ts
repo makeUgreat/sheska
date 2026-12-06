@@ -36,6 +36,7 @@ const PENDING_SUMMARY: PostQuerySummary = { kind: 'pending' };
 type PostWithSourceRow = {
   post_id: string;
   title: string;
+  subtitle: string | null;
   view_count: number;
   created_at: Date;
   updated_at: Date;
@@ -60,6 +61,7 @@ type PostListRow = {
   id: string;
   sourceId: string;
   title: string;
+  subtitle: string | null;
   viewCount: number;
   createdAt: Date;
   updatedAt: Date;
@@ -70,6 +72,7 @@ type SearchPostRow = {
   id: string;
   sourceId: string;
   title: string;
+  subtitle: string | null;
   viewCount: number;
   createdAt: Date;
   updatedAt: Date;
@@ -106,6 +109,7 @@ export class PostPgDrizzleQuery implements PostQuery {
       const result = await this.db.execute<PostWithSourceRow>(sql`
         SELECT p.id   AS post_id,
           s.title,
+          s.subtitle,
           p.view_count,
           p.created_at,
           p.updated_at,
@@ -142,6 +146,7 @@ export class PostPgDrizzleQuery implements PostQuery {
       postId: row.post_id,
       sourceId: row.post_id,
       title: row.title,
+      subtitle: row.subtitle,
       viewCount: row.view_count,
       summary: summaries.get(row.post_id) ?? PENDING_SUMMARY,
       series,
@@ -159,6 +164,7 @@ export class PostPgDrizzleQuery implements PostQuery {
           id: postsSchema.posts.id,
           sourceId: postsSchema.posts.id,
           title: sql<string>`s.title`,
+          subtitle: sql<string | null>`s.subtitle`,
           viewCount: postsSchema.posts.viewCount,
           createdAt: postsSchema.posts.createdAt,
           updatedAt: postsSchema.posts.updatedAt,
@@ -252,6 +258,7 @@ export class PostPgDrizzleQuery implements PostQuery {
       SELECT p.id  AS "id",
         p.id         AS "sourceId",
         s.title      AS "title",
+        s.subtitle   AS "subtitle",
         p.view_count AS "viewCount",
         p.created_at AS "createdAt",
         p.updated_at AS "updatedAt",
@@ -279,6 +286,7 @@ export class PostPgDrizzleQuery implements PostQuery {
         SELECT
           p.id,
           s.title,
+          s.subtitle,
           p.view_count, p.created_at, p.updated_at,
           s.body AS content,
           RANK() OVER (ORDER BY (${this.ftsRelevanceScore(tsQuery)}) DESC) AS fts_rank,
@@ -293,6 +301,7 @@ export class PostPgDrizzleQuery implements PostQuery {
         SELECT
           p.id,
           s.title,
+          s.subtitle,
           p.view_count, p.created_at, p.updated_at,
           RANK() OVER (
             ORDER BY MIN(se.embedding <=> ${embeddingLiteral}::vector)
@@ -302,7 +311,7 @@ export class PostPgDrizzleQuery implements PostQuery {
         INNER JOIN source_embeddings se ON se.source_id = p.id
         INNER JOIN sources s ON s.id = p.id
         WHERE (se.embedding <=> ${embeddingLiteral}::vector) < ${EMBEDDING_MAX_DISTANCE}
-        GROUP BY p.id, s.title,
+        GROUP BY p.id, s.title, s.subtitle,
           p.view_count, p.created_at, p.updated_at
         ORDER BY embedding_rank
         LIMIT ${CANDIDATE_POOL_SIZE}
@@ -312,6 +321,7 @@ export class PostPgDrizzleQuery implements PostQuery {
           COALESCE(f.id, e.id)                 AS "id",
           COALESCE(f.id, e.id)                 AS "sourceId",
           COALESCE(f.title, e.title)           AS "title",
+          COALESCE(f.subtitle, e.subtitle)     AS "subtitle",
           COALESCE(f.view_count, e.view_count) AS "viewCount",
           COALESCE(f.created_at, e.created_at) AS "createdAt",
           COALESCE(f.updated_at, e.updated_at) AS "updatedAt",
@@ -384,6 +394,7 @@ export class PostPgDrizzleQuery implements PostQuery {
         postId: row.id,
         sourceId: row.sourceId,
         title: row.title,
+        subtitle: row.subtitle,
         viewCount: row.viewCount,
         summary: summaries.get(row.id) ?? PENDING_SUMMARY,
         series: series.get(row.id) ?? null,
@@ -406,6 +417,7 @@ export class PostPgDrizzleQuery implements PostQuery {
         postId: row.id,
         sourceId: row.sourceId,
         title: row.title,
+        subtitle: row.subtitle,
         viewCount: row.viewCount,
         summary: summaries.get(row.id) ?? PENDING_SUMMARY,
         createdAt: row.createdAt,

@@ -15,6 +15,7 @@ function buildPostQueryResult(overrides: Partial<PostQueryResult> = {}): PostQue
     postId: overrides.postId ?? 'post-1',
     sourceId: overrides.sourceId ?? 'source-1',
     title: overrides.title ?? '테스트 포스트',
+    subtitle: null,
     body: overrides.body ?? '테스트 source content',
     viewCount: overrides.viewCount ?? 1,
     summary: { kind: 'pending' },
