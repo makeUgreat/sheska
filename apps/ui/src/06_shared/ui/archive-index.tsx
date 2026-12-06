@@ -53,7 +53,7 @@ export function ArchiveIndex({ entries }: { entries: readonly ArchiveEntry[] }) 
   const appearOrders = useAppearOrders(entries);
 
   return (
-    <ul>
+    <ul className="card-list-focus">
       {entries.map((entry) => (
         <ArchiveRow key={entry.id} entry={entry} appearOrder={appearOrders.get(entry.id) ?? 0} />
       ))}
