@@ -58,7 +58,7 @@ export function ArticleLayout({ header, body, footer }: { header: ReactNode; bod
         </div>
       )}
 
-      {footer && <footer className={END_PLATE}>{footer}</footer>}
+      <footer className={END_PLATE}>{footer}</footer>
     </article>
   );
 }
