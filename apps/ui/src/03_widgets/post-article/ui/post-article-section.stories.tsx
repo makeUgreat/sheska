@@ -200,7 +200,7 @@ export const SeriesThenRelatedProject: Story = {
 
     await expect(within(related).getByText('Related project')).toBeVisible();
     await expect(within(related).getByRole('link', { name: 'Sheska' })).toHaveAttribute('href', '/about/sheska');
-    await expect(within(related).getByText(/Obsidian에 쓴 노트를 동기화해/)).toBeVisible();
+    await expect(within(related).getByText('개인 블로그 및 Sandbox')).toBeVisible();
   },
 };
 
