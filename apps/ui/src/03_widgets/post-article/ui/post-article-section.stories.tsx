@@ -199,12 +199,12 @@ export const UnknownProjectHidden: Story = {
   },
 };
 
-export const NoEndPlate: Story = {
-  name: '시리즈도 관련 프로젝트도 없는 글은 끝판을 그리지 않는다',
+export const EmptyEndPlate: Story = {
+  name: '시리즈도 관련 프로젝트도 없는 글도 끝판을 빈 채로 그린다',
   tags: ['!dev'],
   args: { state: { status: 'success', post: { ...post, project: 'sheksa' } } },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('article > footer')).toBeNull();
+    await expect(canvasElement.querySelector('article > footer')).toBeEmptyDOMElement();
   },
 };
 
