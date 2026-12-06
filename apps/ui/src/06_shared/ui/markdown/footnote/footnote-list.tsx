@@ -7,7 +7,7 @@ export function useInsideFootnotes() {
   return useContext(InsideFootnotes);
 }
 
-const FOOTNOTE_LABEL_ID = 'footnote-label';
+export const FOOTNOTE_LABEL_ID = 'footnote-label';
 
 export const FOOTNOTE_OPTIONS: Options['remarkRehypeOptions'] = {
   footnoteLabel: '각주',
