@@ -6,6 +6,7 @@ import { FootnoteBackLink, FootnoteRef } from './footnote/footnote-link';
 import { FootnoteItem, FootnoteList, FootnoteSection, useInsideFootnotes } from './footnote/footnote-list';
 import { FootnoteMark } from './footnote/footnote-mark';
 import { FOOTNOTE_MARK_ELEMENT } from './footnote/rehype-footnote-mark';
+import { InsideLink } from './inside-link';
 import { MarkdownImage } from './markdown-image';
 import { CALLOUT_ELEMENT, CALLOUT_TITLE_ELEMENT, WIKI_LINK_ELEMENT } from '../../lib/markdown';
 import { Callout, CalloutTitle } from './obsidian/callout';
@@ -234,7 +235,7 @@ const components: Components = {
 
     return (
       <a href={href} className={LINK_STYLE}>
-        {children}
+        <InsideLink.Provider value={true}>{children}</InsideLink.Provider>
       </a>
     );
   },
