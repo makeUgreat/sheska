@@ -353,6 +353,7 @@ function SearchPrompt({
   function close() {
     search.onClose();
     inputRef.current?.blur();
+    onFocusChange(false);
   }
 
   return (
