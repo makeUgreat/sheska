@@ -91,6 +91,13 @@ export class Source extends AggregateRoot<SourceProps, SourceDomainEvent> {
     return trimmedTitle.length > 0 ? trimmedTitle : this.props.externalSourceId.unpack();
   }
 
+  subtitle(): string | null {
+    const subtitle = this.props.frontmatter.unpack()['sub-title'];
+    const trimmedSubtitle = typeof subtitle === 'string' ? subtitle.trim() : '';
+
+    return trimmedSubtitle.length > 0 ? trimmedSubtitle : null;
+  }
+
   public validate(): void {}
 
   private changeBody(body: SourceBody): boolean {

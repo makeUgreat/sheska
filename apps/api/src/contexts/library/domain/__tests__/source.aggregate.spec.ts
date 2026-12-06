@@ -30,6 +30,14 @@ function titleOf(frontmatter: SourceFrontmatterProps): string {
   }).title();
 }
 
+function subtitleOf(frontmatter: SourceFrontmatterProps): string | null {
+  return Source.create({
+    externalSourceId: 'Notes/source.md',
+    ...content,
+    frontmatter: SourceFrontmatter.parse({ sheska: true, ...frontmatter }),
+  }).subtitle();
+}
+
 describe('Source', () => {
   it('파싱된 document 내용으로 source를 생성한다', () => {
     const source = Source.create({
@@ -68,6 +76,23 @@ describe('Source', () => {
     ['null', { title: null }],
   ])('frontmatter title이 %s이면 externalSourceId를 제목으로 쓴다', (_label, frontmatter: SourceFrontmatterProps) => {
     expect(titleOf(frontmatter)).toBe('Notes/source.md');
+  });
+
+  // nocap: library-source-13
+  it('frontmatter sub-title의 앞뒤 공백을 뺀 값을 부제로 쓴다', () => {
+    expect(subtitleOf({ 'sub-title': ' 없는 결과도 캐시하기 ' })).toBe('없는 결과도 캐시하기');
+  });
+
+  // nocap: library-source-13
+  it.each([
+    ['없음', {}],
+    ['빈 문자열', { 'sub-title': '' }],
+    ['공백뿐인 문자열', { 'sub-title': '  ' }],
+    ['숫자', { 'sub-title': 3 }],
+    ['목록', { 'sub-title': ['캐시', '폴링'] }],
+    ['null', { 'sub-title': null }],
+  ])('frontmatter sub-title이 %s이면 부제가 없다', (_label, frontmatter: SourceFrontmatterProps) => {
+    expect(subtitleOf(frontmatter)).toBeNull();
   });
 
   it('아무것도 바뀌지 않으면 내용을 바꾸지 않는다', () => {

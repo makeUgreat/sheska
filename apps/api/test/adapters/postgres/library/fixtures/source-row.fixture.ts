@@ -16,6 +16,7 @@ export function buildSourceRow(params: Partial<SourceRow> = {}): SourceRow {
     seriesOrder: params.seriesOrder ?? null,
     project: params.project ?? null,
     title: params.title ?? externalSourceId,
+    subtitle: params.subtitle ?? null,
     fingerprint: params.fingerprint ?? 'fingerprint-1',
     sizeBytes: params.sizeBytes ?? sourceContentByteSize(body),
     titleSearchVector: params.titleSearchVector ?? '',

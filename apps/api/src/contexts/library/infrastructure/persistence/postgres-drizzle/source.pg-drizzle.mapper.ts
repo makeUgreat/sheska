@@ -32,6 +32,7 @@ export class SourcePgDrizzleMapper {
       seriesOrder: seriesProps.kind === 'member' ? seriesProps.order : null,
       project: projectProps.kind === 'related' ? projectProps.name : null,
       title: source.title(),
+      subtitle: source.subtitle(),
       body: text,
       fingerprint: fingerprint.unpack(),
       sizeBytes: size.unpack(),
