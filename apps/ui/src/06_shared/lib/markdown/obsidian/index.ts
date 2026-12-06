@@ -6,6 +6,7 @@ import { remarkBlockAnchor } from './remark-block-anchor';
 import { remarkCallout } from './remark-callout';
 import { remarkDisplayMath } from './remark-display-math';
 import { remarkListIndent } from './remark-list-indent';
+import { remarkTableEnd } from './remark-table-end';
 import { remarkWikiLink } from './remark-wiki-link';
 
 /**
@@ -16,6 +17,7 @@ import { remarkWikiLink } from './remark-wiki-link';
 export const OBSIDIAN_SYNTAX: PluggableList = [
   remarkListIndent,
   [remarkGfm, { singleTilde: false }],
+  remarkTableEnd,
   remarkMath,
   remarkDisplayMath,
   remarkCallout,
