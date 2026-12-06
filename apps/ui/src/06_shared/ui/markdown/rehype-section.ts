@@ -12,12 +12,16 @@ function levelOf(node: RootContent): number | null {
   return match ? Number(match[1]) : null;
 }
 
+function isFootnotes(node: RootContent) {
+  return node.type === 'element' && node.properties.dataFootnotes !== undefined;
+}
+
 function wrapSections(tree: Root) {
   const top: RootContent[] = [];
   const open: OpenSection[] = [];
 
   for (const node of tree.children) {
-    if (node.type === 'doctype') {
+    if (node.type === 'doctype' || isFootnotes(node)) {
       top.push(node);
       continue;
     }

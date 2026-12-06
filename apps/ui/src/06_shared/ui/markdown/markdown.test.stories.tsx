@@ -68,6 +68,42 @@ export const Emphasis: Story = {
   },
 };
 
+const FOOTNOTED = ['# 첫 장', '', '추상화라고 말하는 편이 더 정확하겠다.[^1]', '', '[^1]: Smith & Smith, *ACM TODS* (1977).'].join('\n');
+
+export const FootnoteRegion: Story = {
+  name: '각주 목록은 "각주" 이름의 영역으로 두고 제목으로 세지 않는다',
+  tags: ['!dev'],
+  args: { body: FOOTNOTED },
+  play: async ({ canvas }) => {
+    const region = canvas.getByRole('region', { name: '각주' });
+
+    await expect(within(region).getByText(/Smith & Smith/)).toBeDefined();
+    await expect(canvas.getAllByRole('heading').map((heading) => heading.textContent)).toEqual(['첫 장']);
+  },
+};
+
+export const FootnoteLinksBack: Story = {
+  name: '각주 표시와 돌아가기 링크가 서로를 가리킨다',
+  tags: ['!dev'],
+  args: { body: FOOTNOTED },
+  play: async ({ canvas }) => {
+    const ref = canvas.getByRole('link', { name: '1' });
+    const back = canvas.getByRole('link', { name: '본문의 1번 각주 자리로' });
+
+    await expect(document.getElementById(ref.getAttribute('href')?.slice(1) ?? '')?.textContent).toContain('Smith & Smith');
+    await expect(back.getAttribute('href')).toBe(`#${ref.id}`);
+  },
+};
+
+export const FootnotesOutsideSections: Story = {
+  name: '각주 목록은 마지막 섹션 밖에 둔다',
+  tags: ['!dev'],
+  args: { body: FOOTNOTED },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getByRole('region', { name: '각주' }).parentElement).toBe(articleOf(canvasElement));
+  },
+};
+
 export const SingleTilde: Story = {
   name: '물결표 하나는 취소선으로 읽지 않는다',
   tags: ['!dev'],
