@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useState } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, fn, waitFor, within } from 'storybook/test';
 import { type PostSummary } from '@/entities/post';
@@ -181,6 +182,40 @@ export const SearchRunsOnlyOnEnter: Story = {
     await userEvent.keyboard('{Escape}');
     await expect(args.search.onClose).toHaveBeenCalledTimes(1);
     await expect(searchbox).not.toHaveFocus();
+    await waitFor(() => expect(getComputedStyle(list).opacity).toBe('1'));
+  },
+};
+
+export const CloseButtonEndsSearch: Story = {
+  name: '검색 결과에서 ×를 누르면 검색 칸을 떠나 목록이 돌아온다',
+  tags: ['!dev'],
+  render: function Render(args) {
+    const [query, setQuery] = useState('stor');
+    const [submitted, setSubmitted] = useState('stor');
+
+    return (
+      <PostsListSection
+        {...args}
+        search={{
+          query,
+          onQueryChange: setQuery,
+          onQuerySubmit: () => setSubmitted(query.trim()),
+          onClose: () => {
+            setQuery('');
+            setSubmitted('');
+          },
+          normalizedQuery: submitted,
+          mode: submitted ? 'basic' : null,
+        }}
+      />
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    const list = canvas.getByRole('link', { name: /Introducing Storybook/ }).closest('[aria-busy]')!.parentElement!;
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Close search' }));
+
+    await expect(canvas.queryByRole('status')).toBeNull();
     await waitFor(() => expect(getComputedStyle(list).opacity).toBe('1'));
   },
 };
