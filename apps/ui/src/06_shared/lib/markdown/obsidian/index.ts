@@ -1,3 +1,4 @@
+import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import { type PluggableList } from 'unified';
@@ -20,6 +21,7 @@ export const OBSIDIAN_SYNTAX: PluggableList = [
   remarkCallout,
   remarkBlockAnchor,
   remarkWikiLink,
+  remarkBreaks,
 ];
 
 export { blockAnchorId } from './remark-block-anchor';
