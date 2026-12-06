@@ -847,6 +847,25 @@ describe('PostPgDrizzleQuery', () => {
     });
   });
 
+  describe('paginate — 게시 순서', () => {
+    it('먼저 올린 source라도 나중에 게시하면 목록 앞에 온다', async () => {
+      const uploadedFirst = await sources.insert(
+        buildSource({ externalSourceId: 'Notes/pq-publish-uploaded-first.md', frontmatter: { project: 'pq-publish-order' } }),
+      );
+      const uploadedLater = await sources.insert(
+        buildSource({ externalSourceId: 'Notes/pq-publish-uploaded-later.md', frontmatter: { project: 'pq-publish-order' } }),
+      );
+      await posts.insert(buildPost({ sourceId: uploadedLater.id }));
+      await posts.insert(buildPost({ sourceId: uploadedFirst.id }));
+
+      const firstPage = await postQuery.paginate({ limit: 1, cursor: null, project: 'pq-publish-order' });
+      const secondPage = await postQuery.paginate({ limit: 1, cursor: firstPage.nextCursor, project: 'pq-publish-order' });
+
+      expect(firstPage.posts.map((post) => post.postId)).toEqual([uploadedFirst.id]);
+      expect(secondPage.posts.map((post) => post.postId)).toEqual([uploadedLater.id]);
+    });
+  });
+
   describe('관련 프로젝트', () => {
     async function insertProjectSource(params: { slug: string; project: string | null; publish?: boolean }) {
       const source = await sources.insert(
