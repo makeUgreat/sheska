@@ -21,6 +21,7 @@ export interface PostQueryResult {
   readonly postId: string;
   readonly sourceId: string;
   readonly title: string;
+  readonly subtitle: string | null;
   readonly body: string;
   readonly viewCount: number;
   readonly summary: PostQuerySummary;
@@ -60,6 +61,7 @@ export type PostQueryListItem = {
   readonly postId: string;
   readonly sourceId: string;
   readonly title: string;
+  readonly subtitle: string | null;
   readonly viewCount: number;
   readonly summary: PostQuerySummary;
   readonly createdAt: Date;

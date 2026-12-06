@@ -913,4 +913,43 @@ describe('PostPgDrizzleQuery', () => {
       expect(after).toBe(before + 1);
     });
   });
+
+  describe('부제', () => {
+    async function insertSubtitledSource(params: { slug: string; subtitle: string | null }) {
+      const source = await sources.insert(
+        buildSource({
+          externalSourceId: `Notes/pq-subtitle-${params.slug}.md`,
+          title: `Kestrel 부제 ${params.slug}`,
+          frontmatter: params.subtitle === null ? {} : { 'sub-title': params.subtitle },
+        }),
+      );
+      await posts.insert(buildPost({ sourceId: source.id }));
+
+      return source.id;
+    }
+
+    it('상세와 목록은 저장된 부제를 돌려준다', async () => {
+      const subtitled = await insertSubtitledSource({ slug: 'returned', subtitle: '빈 조회 줄이기' });
+      const plain = await insertSubtitledSource({ slug: 'returned-none', subtitle: null });
+
+      const detail = await postQuery.find({ id: subtitled });
+      const { posts: listed } = await postQuery.paginate({ limit: 100, cursor: null, project: null });
+      const subtitleOf = (postId: string) => listed.find((post) => post.postId === postId)?.subtitle;
+
+      expect(detail?.subtitle).toBe('빈 조회 줄이기');
+      expect(subtitleOf(subtitled)).toBe('빈 조회 줄이기');
+      expect(subtitleOf(plain)).toBeNull();
+    });
+
+    it.each([
+      ['키워드 검색', 'fts', null],
+      ['하이브리드 검색', 'hybrid', VALID_EMBEDDING],
+    ])('%s 결과도 부제를 돌려준다', async (_label, slug, queryEmbedding) => {
+      const subtitled = await insertSubtitledSource({ slug, subtitle: '검색에도 보이는 부제' });
+
+      const { posts: found } = await postQuery.search({ query: 'Kestrel', limit: 100, cursor: null, queryEmbedding });
+
+      expect(found.find((post) => post.postId === subtitled)?.subtitle).toBe('검색에도 보이는 부제');
+    });
+  });
 });

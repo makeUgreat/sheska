@@ -10,6 +10,7 @@ export interface GetPostResult {
   readonly postId: string;
   readonly sourceId: string;
   readonly title: string;
+  readonly subtitle: string | null;
   readonly body: string;
   readonly viewCount: number;
   readonly summary: PostQuerySummary;

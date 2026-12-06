@@ -316,6 +316,7 @@ function postResult(body: string): PostQueryResult {
     postId: 'post-1',
     sourceId: 'source-1',
     title: 'Outbox',
+    subtitle: null,
     body,
     viewCount: 0,
     summary: { kind: 'pending' },

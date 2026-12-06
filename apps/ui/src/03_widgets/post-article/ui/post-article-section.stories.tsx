@@ -43,6 +43,7 @@ const post: GetPostResponse = {
   title: 'Feature-Sliced Design in the Sheska UI',
   viewCount: 128,
   summary: { status: 'pending' },
+  subtitle: null,
   series: null,
   project: null,
   body,

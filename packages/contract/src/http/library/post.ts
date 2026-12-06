@@ -54,12 +54,17 @@ const seriesSchema = z.object({
  */
 const projectSchema = z.string().min(1);
 
+/** frontmatter `sub-title`의 앞뒤 공백을 지운 값. 제목 아래에 붙는 한 줄이다. */
+const subtitleSchema = z.string().min(1);
+
 const seriesWithPostsSchema = seriesSchema.extend({
   /** 같은 시리즈의 발행된 post 전체. 차례대로 있고 이 post도 들어 있다. */
   posts: z.array(z.object({ postId: z.string(), title: z.string() })).min(1),
 });
 
 const listItemSchema = summarySchema.extend({
+  /** 부제가 없으면 `null`이다. */
+  subtitle: subtitleSchema.nullable(),
   /** 시리즈에 속하지 않으면 `null`이다. */
   series: seriesSchema.nullable(),
   /** 관련 프로젝트가 없으면 `null`이다. */
@@ -67,6 +72,8 @@ const listItemSchema = summarySchema.extend({
 });
 
 const postSchema = summarySchema.extend({
+  /** 부제가 없으면 `null`이다. */
+  subtitle: subtitleSchema.nullable(),
   body: z.string(),
   /** 시리즈에 속하지 않으면 `null`이다. */
   series: seriesWithPostsSchema.nullable(),
@@ -75,6 +82,8 @@ const postSchema = summarySchema.extend({
 });
 
 const searchResultSchema = summarySchema.extend({
+  /** 부제가 없으면 `null`이다. */
+  subtitle: subtitleSchema.nullable(),
   /** 키워드 검색(`keyword`), 의미 검색(`semantic`), 둘 다(`both`) 중 어디서 찾았는지. */
   matchReason: z.enum(['keyword', 'semantic', 'both']),
   /** 의미 검색 유사도. 0에서 100 사이의 정수(%)다. 의미 검색으로 찾지 않았으면 `null`이다. */

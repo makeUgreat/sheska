@@ -73,6 +73,7 @@ export class PostsHttpController {
     return PostApi.list.response.parse({
       posts: result.posts.map((post) => ({
         ...toPostSummaryResponse(post),
+        subtitle: post.subtitle,
         series: post.series,
         project: post.project,
       })),
@@ -127,6 +128,7 @@ export class PostsHttpController {
     return PostApi.search.response.parse({
       posts: result.posts.map((post) => ({
         ...toPostSummaryResponse(post),
+        subtitle: post.subtitle,
         matchReason: post.matchReason,
         similarity: post.similarity,
         snippet: post.snippet,
@@ -155,6 +157,7 @@ export class PostsHttpController {
 
     return PostApi.get.response.parse({
       ...toPostSummaryResponse(result),
+      subtitle: result.subtitle,
       body: result.body,
       series: result.series === null ? null : toSeriesWithPostsResponse(result.series),
       project: result.project,
