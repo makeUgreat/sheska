@@ -100,6 +100,11 @@ stateDiagram-v2
   - 예: `project: " Sheska "`는 `sheska`로 저장함
   - 이유: 어떤 프로젝트를 보여 줄지는 화면이 정함. 같은 프로젝트를 대소문자만 다르게 적어도 같은 값이 되어야 함
 
+### source 부제
+- source 부제는 frontmatter `sub-title`의 앞뒤 공백을 지운 값이 비어 있지 않은 문자열이면 그 값이어야 하고, 아니면 없어야 함 <!-- nocap: library-source-13 -->
+  - 예: `sub-title: ""`, `sub-title: 3`, `sub-title: [a, b]`, `sub-title`이 없는 경우는 부제가 없음
+  - 이유: 부제는 없어도 되는 장식임. 틀린 값 때문에 업로드를 막지 않고 부제만 빠짐
+
 ## 동기화 규칙 (sync)
 - vault 파일을 언제 보내고, source 업로드를 받으면 무엇을 저장하고 임베딩을 다시 만드는지 정함
 
