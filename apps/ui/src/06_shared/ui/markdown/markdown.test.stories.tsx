@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import ReactMarkdown from 'react-markdown';
-import { expect, spyOn, waitFor, within } from 'storybook/test';
+import { expect, spyOn, userEvent, waitFor, within } from 'storybook/test';
 import { MARKDOWN_PLUGINS, parseOutline } from '../../lib/markdown';
 import { AttachmentBaseUrlProvider } from './attachment-base-url';
 import imageUnavailable from './image-unavailable.svg';
@@ -652,9 +652,9 @@ export const ImageFallback: Story = {
   decorators: withAttachments,
   args: { body: '![도식|300](att/missing.png)' },
   play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByRole('img', { name: '도식' }).getAttribute('src')).toBe(imageUnavailable));
     const image = canvas.getByRole('img', { name: '도식' });
 
-    await waitFor(() => expect(image.getAttribute('src')).toBe(imageUnavailable));
     await expect(image.getAttribute('alt')).toBe('도식');
     await expect(image.getAttribute('width')).toBe('300');
   },
@@ -669,6 +669,89 @@ export const ImageFallbackWithoutAlt: Story = {
     const image = await canvas.findByRole('img', { name: 'Image unavailable' });
 
     await expect(image.getAttribute('src')).toBe(imageUnavailable);
+  },
+};
+
+export const ImageLinksToFullSize: Story = {
+  name: '이미지는 확대용 사본을 새 탭으로 여는 링크로 감싼다',
+  tags: ['!dev'],
+  decorators: withAttachments,
+  args: { body: '![도식](att/a.png)' },
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole('link');
+
+    await expect(link.getAttribute('href')).toBe(`${ATTACHMENT_BASE_URL}/full/att/a.png`);
+    await expect(link.getAttribute('target')).toBe('_blank');
+    await expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    await expect(within(link).getByRole('img', { name: '도식' })).toBeInTheDocument();
+  },
+};
+
+export const LinkedImageKeepsOuterLink: Story = {
+  name: '링크 안의 이미지는 바깥 링크만 남긴다',
+  tags: ['!dev'],
+  decorators: withAttachments,
+  args: { body: '[![도식](att/a.png)](https://example.com)' },
+  play: async ({ canvas }) => {
+    const [link, ...rest] = canvas.getAllByRole('link');
+
+    await expect(rest).toHaveLength(0);
+    await expect(link.getAttribute('href')).toBe('https://example.com');
+  },
+};
+
+export const FailedImageHasNoLink: Story = {
+  name: '로드에 실패한 이미지는 링크로 감싸지 않는다',
+  tags: ['!dev'],
+  decorators: withAttachments,
+  args: { body: '![도식](att/missing.png)' },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByRole('img', { name: '도식' }).getAttribute('src')).toBe(imageUnavailable));
+
+    await expect(canvas.queryByRole('link')).toBeNull();
+  },
+};
+
+export const ImageZoomsInPlace: Story = {
+  name: '이미지를 누르면 제자리에서 확대하고 Esc로 닫으면 링크로 focus가 돌아온다',
+  tags: ['!dev'],
+  decorators: withAttachments,
+  args: { body: '![도식](att/a.png)' },
+  play: async ({ canvas }) => {
+    const page = within(document.body);
+    const image = canvas.getByRole<HTMLImageElement>('img', { name: '도식' });
+    await waitFor(() => expect(image.naturalWidth).toBeGreaterThan(0));
+
+    await userEvent.click(image);
+    const dialog = await page.findByRole('dialog', { name: '도식' });
+    await expect(within(dialog).getByRole('img', { name: '도식' })).toBeVisible();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(page.queryByRole('dialog')).toBeNull());
+    await expect(canvas.getByRole('link')).toHaveFocus();
+  },
+};
+
+export const ModifiedClickOpensNewTab: Story = {
+  name: '⌘ 클릭은 확대하지 않고 링크의 기본 동작에 맡긴다',
+  tags: ['!dev'],
+  decorators: withAttachments,
+  args: { body: '![도식](att/a.png)' },
+  play: async ({ canvas }) => {
+    let preventedByImage: boolean | undefined;
+    window.addEventListener(
+      'click',
+      (event) => {
+        preventedByImage = event.defaultPrevented;
+        event.preventDefault();
+      },
+      { once: true },
+    );
+
+    canvas.getByRole('link').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true }));
+
+    await expect(preventedByImage).toBe(false);
+    await expect(within(document.body).queryByRole('dialog')).toBeNull();
   },
 };
 
