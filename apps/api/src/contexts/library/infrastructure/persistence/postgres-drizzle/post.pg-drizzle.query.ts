@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, count, desc, inArray, lt, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, inArray, sql, type SQL } from 'drizzle-orm';
 import { type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { NotFoundError } from '@core/errors';
 import { type PostSummaryOutcome } from '@contexts/library/domain';
@@ -175,10 +175,12 @@ export class PostPgDrizzleQuery implements PostQuery {
         .where(
           and(
             project === null ? undefined : sql`s.project = ${project}`,
-            cursor === null ? undefined : lt(postsSchema.posts.id, cursor.id),
+            cursor === null
+              ? undefined
+              : sql`(${postsSchema.posts.createdAt}, ${postsSchema.posts.id}) < (SELECT c.created_at, c.id FROM posts c WHERE c.id = ${cursor.id})`,
           ),
         )
-        .orderBy(desc(postsSchema.posts.id))
+        .orderBy(desc(postsSchema.posts.createdAt), desc(postsSchema.posts.id))
         .limit(limit + 1);
 
       const { data, nextCursor } = sliceForCursor(rows, limit, (row) => ({

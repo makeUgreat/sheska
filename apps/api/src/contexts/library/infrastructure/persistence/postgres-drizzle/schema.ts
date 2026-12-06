@@ -59,14 +59,18 @@ export type SourceInsert = typeof sources.$inferInsert;
 export type SourceSyncJobRow = typeof sourceSyncJobs.$inferSelect;
 export type SourceSyncJobInsert = typeof sourceSyncJobs.$inferInsert;
 
-export const posts = pgTable('posts', {
-  id: text('id')
-    .primaryKey()
-    .references(() => sources.id, { onDelete: 'cascade' }),
-  viewCount: integer('view_count').notNull().default(0),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-});
+export const posts = pgTable(
+  'posts',
+  {
+    id: text('id')
+      .primaryKey()
+      .references(() => sources.id, { onDelete: 'cascade' }),
+    viewCount: integer('view_count').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('posts_created_at_id_idx').on(table.createdAt.desc().nullsFirst(), table.id.desc().nullsFirst())],
+);
 
 export const postViews = pgTable(
   'post_views',
@@ -80,8 +84,8 @@ export const postViews = pgTable(
     viewedAt: timestamp('viewed_at', { withTimezone: true }).notNull(),
   },
   (table) => [
-    index('post_views_post_id_ip_viewed_at_idx').on(table.postId, table.ip, table.viewedAt.desc()),
-    index('post_views_post_id_viewed_at_id_idx').on(table.postId, table.viewedAt.desc(), table.id.desc()),
+    index('post_views_post_id_ip_viewed_at_idx').on(table.postId, table.ip, table.viewedAt.desc().nullsFirst()),
+    index('post_views_post_id_viewed_at_id_idx').on(table.postId, table.viewedAt.desc().nullsFirst(), table.id.desc().nullsFirst()),
   ],
 );
 
