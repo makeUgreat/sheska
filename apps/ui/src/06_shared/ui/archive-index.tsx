@@ -6,6 +6,7 @@ export interface ArchiveEntry {
   id: string;
   href: string;
   title: ReactNode;
+  subtitle?: ReactNode;
   meta?: ReactNode;
   detail?: ReactNode;
 }
@@ -43,6 +44,7 @@ function ArchiveRow({ entry, appearOrder }: { entry: ArchiveEntry; appearOrder: 
         <span className="break-words text-title-md text-text-primary transition-colors duration-150 group-hover/entry:text-accent-strong motion-reduce:transition-none">
           {entry.title}
         </span>
+        {entry.subtitle && <span className="-mt-0.5 break-words text-body-md text-text-muted">{entry.subtitle}</span>}
         {entry.detail}
       </Link>
     </li>

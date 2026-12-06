@@ -11,6 +11,7 @@ const samplePosts: PostSummary[] = [
     postId: 'post-storybook-intro',
     sourceId: 'source-storybook-intro',
     title: 'Introducing Storybook to the Sheska UI',
+    subtitle: '상태마다 화면을 남겨 리뷰하기',
     viewCount: 342,
     summary: {
       status: 'ready',
@@ -128,6 +129,23 @@ export const ProjectMeta: Story = {
     await expect(withoutSeries.textContent).not.toContain('·');
     await expect(within(unknown).queryByText(/sheksa/i)).toBeNull();
     await expect(within(unknown).getByText('3 / 12')).toBeVisible();
+  },
+};
+
+export const SubtitleUnderTitle: Story = {
+  name: '부제가 있는 글은 제목과 요약 사이에 부제를 보인다',
+  tags: ['!dev'],
+  play: async ({ canvas }) => {
+    const subtitled = canvas.getByRole('link', { name: /Introducing Storybook/ });
+    const plain = canvas.getByRole('link', { name: /Using UI State Fixtures/ });
+
+    const title = within(subtitled).getByText('Introducing Storybook to the Sheska UI');
+    const subtitle = within(subtitled).getByText('상태마다 화면을 남겨 리뷰하기');
+    const summary = within(subtitled).getByText('Storybook을 UI 상태 확인 도구로 들였다.');
+    await expect(subtitle).toBeVisible();
+    await expect(title.compareDocumentPosition(subtitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(subtitle.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(plain.children).toHaveLength(3);
   },
 };
 

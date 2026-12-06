@@ -159,6 +159,30 @@ export const NoSeries: Story = {
   },
 };
 
+const SUBTITLE = '페이지에서 shared까지, 아래로만 흐르는 의존';
+
+export const WithSubtitle: Story = {
+  args: {
+    state: { status: 'success', post: { ...post, subtitle: SUBTITLE, series: SERIES } },
+  },
+};
+
+export const SubtitleUnderTitle: Story = {
+  name: '부제가 있는 글은 제목 바로 아래, 메타 줄 위에 부제를 보인다',
+  tags: ['!dev'],
+  args: WithSubtitle.args,
+  play: async ({ canvas }) => {
+    const header = within(canvas.getByRole('banner'));
+    const title = header.getByRole('heading', { level: 1, name: 'Feature-Sliced Design in the Sheska UI' });
+    const subtitle = header.getByText(SUBTITLE);
+    const updatedAt = header.getByText('2026.09.21');
+
+    await expect(subtitle).toBeVisible();
+    await expect(title.nextElementSibling).toBe(subtitle);
+    await expect(subtitle.compareDocumentPosition(updatedAt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  },
+};
+
 export const WithRelatedProject: Story = {
   args: {
     state: { status: 'success', post: { ...post, series: SERIES, project: 'sheska' } },

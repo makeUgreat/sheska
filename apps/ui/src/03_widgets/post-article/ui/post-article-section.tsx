@@ -104,7 +104,10 @@ function PostHeader({ post, canOpenViews }: { post: GetPostResponse; canOpenView
       <div className="relative">
         <BackToPosts className={`${BACK_BESIDE_TITLE} ${post.series ? 'margin-label:top-[39px]' : 'margin-label:top-[3px]'}`} />
         {post.series && <SeriesLine series={post.series} />}
-        <h1 className="break-words font-sans text-headline-md text-text-primary">{post.title}</h1>
+        <hgroup>
+          <h1 className="break-words font-sans text-headline-md text-text-primary">{post.title}</h1>
+          {post.subtitle && <p className="mt-1.5 break-words text-body-lg text-text-muted">{post.subtitle}</p>}
+        </hgroup>
       </div>
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-label-sm uppercase text-text-muted">
         <span>
