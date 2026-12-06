@@ -2,7 +2,7 @@ import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, waitFor, within } from 'storybook/test';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { type AnswerEvent, type GetPostResponse } from '@/entities/post';
+import { type GetPostResponse } from '@/entities/post';
 import { HttpClientProvider, HttpError, type HttpClientType as HttpClient } from '@/shared/api';
 import { PostDetailPage } from './post-detail-page';
 
@@ -62,15 +62,6 @@ function withPage(client: HttpClient, { path = '/posts/post-1', route = '/posts/
   );
 }
 
-async function* answerOf(events: AnswerEvent[]) {
-  for (const event of events) yield await Promise.resolve(event);
-}
-
-/** 첫 줄을 받기 전에 실패하는 stream이다. */
-async function* failingWith(error: Error): AsyncGenerator<AnswerEvent> {
-  yield* await Promise.reject<AnswerEvent[]>(error);
-}
-
 const meta = {
   title: 'Pages/PostDetail/PostDetailPage',
   component: PostDetailPage,
@@ -85,14 +76,6 @@ type Story = StoryObj<typeof meta>;
 type PlayContext = Parameters<NonNullable<Story['play']>>[0];
 
 const ASK_LABEL = '이 글에 대해 질문하기';
-
-/** 접힌 질문하기를 눌러 펼친 뒤 묻는다. 이미 펼쳐 있으면 바로 묻는다. */
-async function askQuestion({ canvas, userEvent }: PlayContext, question: string) {
-  if (!canvas.queryByRole('textbox', { name: ASK_LABEL })) {
-    await userEvent.click(await canvas.findByRole('button', { name: '질문하기' }));
-  }
-  await userEvent.type(await canvas.findByRole('textbox', { name: ASK_LABEL }), `${question}{Enter}`);
-}
 
 function askRegion({ canvas }: PlayContext) {
   return canvas.getByRole('region', { name: 'Ask about this post' });
@@ -162,40 +145,6 @@ export const SummaryFailed: Story = {
   },
 };
 
-/** 호출 기록은 story마다 지워지므로 몇 번째 호출인지로 stream을 고른다. */
-function streamsInTurn(...streams: Array<() => AsyncGenerator<AnswerEvent>>) {
-  const postStream: ReturnType<typeof fn> = fn(() => streams[postStream.mock.calls.length - 1]());
-  return postStream;
-}
-
-const answerWithSourceHttp = buildMockHttpClient({
-  postStream: fn(() =>
-    answerOf([
-      { type: 'delta', text: '페이지는 ' },
-      { type: 'delta', text: 'widget을 조합합니다.' },
-      { type: 'done', sources: ['Layers'] },
-    ]),
-  ),
-});
-
-export const AskStreamsAnswer: Story = {
-  name: '질문을 보내면 이어 받은 답과 근거 heading 링크를 보여준다',
-  tags: ['!dev'],
-  decorators: [withPage(answerWithSourceHttp.client)],
-  play: async (context) => {
-    await askQuestion(context, '페이지는 무엇을 하나요?');
-
-    await expect(await within(askRegion(context)).findByText('페이지는 widget을 조합합니다.')).toBeDefined();
-    await expect(within(askRegion(context)).getByRole('link', { name: 'Layers' }).getAttribute('href')).toBe('#layers');
-    await expect(answerWithSourceHttp.postStream).toHaveBeenCalledWith(
-      '/posts/post-1/questions',
-      { question: '페이지는 무엇을 하나요?', history: [] },
-      expect.anything(),
-      expect.any(AbortSignal),
-    );
-  },
-};
-
 export const AskOpens: Story = {
   name: '질문하기를 누르면 입력 칸과 빈 대화 안내를 펼친다',
   tags: ['!dev'],
@@ -210,30 +159,21 @@ export const AskOpens: Story = {
   },
 };
 
-export const AskCollapsesOnOutsideClick: Story = {
-  name: '대화 카드 밖을 누르면 질문하기로 접고, 다시 펼치면 대화가 남아 있다',
+const sealedHttp = buildMockHttpClient();
+
+export const AskSealed: Story = {
+  name: '질문을 아직 지원하지 않으면 펼친 질문 줄을 막으로 덮고 질문을 보내지 않는다',
   tags: ['!dev'],
-  decorators: [
-    withPage(
-      buildMockHttpClient({
-        postStream: fn(() =>
-          answerOf([
-            { type: 'delta', text: '남길 답' },
-            { type: 'done', sources: [] },
-          ]),
-        ),
-      }).client,
-    ),
-  ],
+  decorators: [withPage(sealedHttp.client)],
   play: async (context) => {
     const { canvas, userEvent } = context;
 
-    await askQuestion(context, '질문');
-    await within(askRegion(context)).findByText('남길 답');
-    await userEvent.click(canvas.getByRole('heading', { level: 1, name: '테스트 포스트' }));
-
     await userEvent.click(await canvas.findByRole('button', { name: '질문하기' }));
-    await expect(await within(askRegion(context)).findByText('남길 답')).toBeDefined();
+    await userEvent.type(canvas.getByRole('textbox', { name: ASK_LABEL }), '질문{Enter}');
+
+    await expect(within(askRegion(context)).getByText('지원 준비 중이에요')).toBeDefined();
+    await expect(canvas.getByRole('textbox', { name: ASK_LABEL })).toHaveProperty('value', '');
+    await expect(sealedHttp.postStream).not.toHaveBeenCalled();
   },
 };
 
@@ -247,198 +187,6 @@ export const AskMinimizes: Story = {
 
     await expect(await canvas.findByRole('textbox', { name: ASK_LABEL })).toBeDefined();
     await expect(canvas.queryByRole('button', { name: '질문하기' })).toBeNull();
-  },
-};
-
-export const AskSourcePinsSection: Story = {
-  name: '근거 링크를 누르면 그 절의 섹션 강조를 고정한다',
-  tags: ['!dev'],
-  decorators: [
-    withPage(
-      buildMockHttpClient({
-        postStream: fn(() =>
-          answerOf([
-            { type: 'delta', text: '근거가 있는 답' },
-            { type: 'done', sources: ['Segments'] },
-          ]),
-        ),
-      }).client,
-    ),
-  ],
-  play: async (context) => {
-    const { canvas, userEvent } = context;
-
-    await askQuestion(context, '질문');
-    await userEvent.click(await within(askRegion(context)).findByRole('link', { name: 'Segments' }));
-
-    await expect(canvas.getByRole('heading', { name: 'Segments' }).closest('section')?.hasAttribute('data-focus')).toBe(true);
-  },
-};
-
-let finishAnswer: () => void = () => undefined;
-
-export const AskLocksWhileStreaming: Story = {
-  name: '답을 받는 동안 입력 칸을 잠그고, 답이 끝나면 다시 연다',
-  tags: ['!dev'],
-  decorators: [
-    withPage(
-      buildMockHttpClient({
-        postStream: fn(async function* () {
-          const gate = new Promise<void>((resolve) => (finishAnswer = resolve));
-          yield { type: 'delta', text: '답하는 중' };
-          await gate;
-          yield { type: 'done', sources: [] };
-        }),
-      }).client,
-    ),
-  ],
-  play: async (context) => {
-    const { canvas } = context;
-
-    await askQuestion(context, '질문');
-
-    await expect(await within(askRegion(context)).findByText('답하는 중')).toBeDefined();
-    await expect(canvas.getByRole('textbox', { name: ASK_LABEL })).toHaveProperty('disabled', true);
-
-    finishAnswer();
-
-    await waitFor(() => expect(canvas.getByRole('textbox', { name: ASK_LABEL })).toHaveProperty('disabled', false));
-  },
-};
-
-const twoAnswersHttp = buildMockHttpClient({
-  postStream: streamsInTurn(
-    () =>
-      answerOf([
-        { type: 'delta', text: '첫 답' },
-        { type: 'done', sources: [] },
-      ]),
-    () => answerOf([{ type: 'done', sources: [] }]),
-  ),
-});
-
-export const AskSendsHistory: Story = {
-  name: '앞서 끝난 질문과 답을 history로 함께 보낸다',
-  tags: ['!dev'],
-  decorators: [withPage(twoAnswersHttp.client)],
-  play: async (context) => {
-    const { postStream } = twoAnswersHttp;
-
-    await askQuestion(context, '첫 질문');
-    await within(askRegion(context)).findByText('첫 답');
-    await askQuestion(context, '둘째 질문');
-
-    await waitFor(() => expect(postStream).toHaveBeenCalledTimes(2));
-    await expect(postStream.mock.calls[1][1]).toEqual({ question: '둘째 질문', history: [{ question: '첫 질문', answer: '첫 답' }] });
-  },
-};
-
-export const AskRetriesUnreachable: Story = {
-  name: '서버에 닿지 못하면 실패를 알리고, Retry하면 같은 자리에서 다시 답한다',
-  tags: ['!dev'],
-  decorators: [
-    withPage(
-      buildMockHttpClient({
-        postStream: streamsInTurn(
-          () => failingWith(new TypeError('Failed to fetch')),
-          () =>
-            answerOf([
-              { type: 'delta', text: '다시 받은 답' },
-              { type: 'done', sources: [] },
-            ]),
-        ),
-      }).client,
-    ),
-  ],
-  play: async (context) => {
-    const { userEvent } = context;
-
-    await askQuestion(context, '질문');
-    await expect(await within(askRegion(context)).findByText('The server could not be reached.')).toBeDefined();
-
-    await userEvent.click(within(askRegion(context)).getByRole('button', { name: /Retry/ }));
-    await expect(await within(askRegion(context)).findByText('다시 받은 답')).toBeDefined();
-    await expect(within(askRegion(context)).queryByRole('alert')).toBeNull();
-    await expect(within(askRegion(context)).getAllByText('질문')).toHaveLength(1);
-  },
-};
-
-export const AskKeepsPartialAnswer: Story = {
-  name: '답이 중간에 끊기면 받은 답을 남기고 끊겼다고 알린다',
-  tags: ['!dev'],
-  decorators: [
-    withPage(
-      buildMockHttpClient({
-        postStream: fn(() =>
-          answerOf([
-            { type: 'delta', text: '받은 데까지의 답' },
-            { type: 'error', code: 'internal.unavailable', message: 'LLM is unavailable' },
-          ]),
-        ),
-      }).client,
-    ),
-  ],
-  play: async (context) => {
-    await askQuestion(context, '질문');
-
-    await expect(await within(askRegion(context)).findByText('The answer stopped partway.')).toBeDefined();
-    await expect(within(askRegion(context)).getByText('받은 데까지의 답')).toBeDefined();
-  },
-};
-
-export const AskRateLimited: Story = {
-  name: '질문을 너무 자주 보내면 남은 시간을 알리며 질문 줄을 잠근다',
-  tags: ['!dev'],
-  decorators: [
-    withPage(
-      buildMockHttpClient({
-        postStream: fn(() =>
-          failingWith(
-            new HttpError(429, 'Too Many Requests', {
-              code: 'post.question_rate_limited',
-              details: { retryAfterSeconds: 42 },
-            }),
-          ),
-        ),
-      }).client,
-    ),
-  ],
-  play: async (context) => {
-    const { canvas } = context;
-
-    await askQuestion(context, '질문');
-
-    await expect(await within(askRegion(context)).findByText('Too many questions. Try again in a moment.')).toBeDefined();
-    await expect(within(askRegion(context)).queryByRole('button', { name: /Retry/ })).toBeNull();
-    await expect(within(askRegion(context)).getByText('You can ask again in 0:42')).toBeDefined();
-    await expect(canvas.getByRole('textbox', { name: ASK_LABEL })).toHaveProperty('disabled', true);
-  },
-};
-
-export const AskClears: Story = {
-  name: '지우개를 누르면 대화를 지우고 빈 대화 안내를 다시 보여준다',
-  tags: ['!dev'],
-  decorators: [
-    withPage(
-      buildMockHttpClient({
-        postStream: fn(() =>
-          answerOf([
-            { type: 'delta', text: '지울 답' },
-            { type: 'done', sources: [] },
-          ]),
-        ),
-      }).client,
-    ),
-  ],
-  play: async (context) => {
-    const { userEvent } = context;
-
-    await askQuestion(context, '질문');
-    await within(askRegion(context)).findByText('지울 답');
-    await userEvent.click(within(askRegion(context)).getByRole('button', { name: '대화 지우기' }));
-
-    await expect(within(askRegion(context)).queryByText('지울 답')).toBeNull();
-    await expect(within(askRegion(context)).getByText('이 글을 바탕으로 답해 드려요.')).toBeDefined();
   },
 };
 

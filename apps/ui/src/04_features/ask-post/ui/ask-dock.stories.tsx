@@ -48,6 +48,8 @@ export const Minimized: Story = { args: { initialMode: 'mini', entries: [done] }
 
 export const Empty: Story = {};
 
+export const Sealed: Story = { args: { sealed: true } };
+
 export const Answered: Story = { args: { entries: [done] } };
 
 export const Streaming: Story = {

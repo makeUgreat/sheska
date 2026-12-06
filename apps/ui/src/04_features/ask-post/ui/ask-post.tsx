@@ -7,6 +7,15 @@ export function AskPost({ postId, headings }: { postId: string; headings: readon
   const { entries, busy, lockedSeconds, ask, retry, clear } = useAskPost(postId);
 
   return (
-    <AskDock entries={entries} busy={busy} lockedSeconds={lockedSeconds} headings={headings} onAsk={ask} onRetry={retry} onClear={clear} />
+    <AskDock
+      sealed
+      entries={entries}
+      busy={busy}
+      lockedSeconds={lockedSeconds}
+      headings={headings}
+      onAsk={ask}
+      onRetry={retry}
+      onClear={clear}
+    />
   );
 }
