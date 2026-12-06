@@ -3,6 +3,7 @@ import { type Heading } from '@/shared/lib';
 import { AiMark, pinSectionOnClick } from '@/shared/ui';
 import { type AskEntry, type AskFailure } from '../model/use-ask-post';
 import { useThreadHeight } from '../model/use-thread-height';
+import { SealVeil } from './seal-veil';
 
 const LINK =
   'text-text-secondary underline decoration-outline-variant/26 underline-offset-[3px] hover:text-accent-strong hover:decoration-current';
@@ -30,13 +31,14 @@ export interface AskThreadProps {
   onRetry: (id: number) => void;
   onClear: () => void;
   cardRef: RefObject<HTMLDivElement>;
+  sealed?: boolean;
 }
 
 /**
  * 입력 칸 위에 붙어 위로 자라는 대화 카드다. 대화는 입력 칸 쪽(아래)에 붙는다.
  * 새 답은 맨 아래를 보고 있을 때만 따라간다. 위에서 앞의 답을 읽는 사람을 끌어내리지 않는다.
  */
-export function AskThread({ entries, busy, headings, onRetry, onClear, cardRef }: AskThreadProps) {
+export function AskThread({ entries, busy, headings, onRetry, onClear, cardRef, sealed = false }: AskThreadProps) {
   const thread = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const lingerTimer = useRef(0);
@@ -123,6 +125,17 @@ export function AskThread({ entries, busy, headings, onRetry, onClear, cardRef }
         >
           {busy ? '↓ 새 답' : '↓ 최신 답'}
         </button>
+      )}
+
+      {sealed && (
+        <SealVeil className="bg-plate-line/75 pt-2">
+          <p className="flex items-center gap-[7px] text-body-md text-text-secondary">
+            지원 준비 중이에요
+            <span aria-hidden="true" className="text-[16px] leading-none">
+              😅
+            </span>
+          </p>
+        </SealVeil>
       )}
     </div>
   );

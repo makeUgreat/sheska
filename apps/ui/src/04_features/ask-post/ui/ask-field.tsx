@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent, type RefObject } from 'react';
 import { useTypingPlaceholder } from '../model/use-typing-placeholder';
 import { MinimizeButton } from './minimize-button';
+import { SealVeil } from './seal-veil';
 
 export const ASK_LABEL = '이 글에 대해 질문하기';
 const EXAMPLE_QUESTIONS = ['이 글의 핵심만 알려 줘', '왜 이렇게 했어?', '다음에 할 일은 뭐야?'];
@@ -18,6 +19,7 @@ export interface AskFieldProps {
   onMinimize: () => void;
   fieldRef: RefObject<HTMLFormElement>;
   inputRef: RefObject<HTMLInputElement>;
+  sealed?: boolean;
 }
 
 /**
@@ -26,7 +28,7 @@ export interface AskFieldProps {
  * 보내기 버튼은 보낼 글이 있을 때만 나온다. Enter로도 보낸다.
  * 칸 번호를 고정해서 보내기 버튼이 나오고 사라져도 접기 버튼이 움직이지 않는다.
  */
-export function AskField({ accepting, lockedSeconds, hasEntries, onAsk, onMinimize, fieldRef, inputRef }: AskFieldProps) {
+export function AskField({ accepting, lockedSeconds, hasEntries, onAsk, onMinimize, fieldRef, inputRef, sealed = false }: AskFieldProps) {
   const [value, setValue] = useState('');
   const locked = lockedSeconds > 0;
   const empty = value === '';
@@ -45,7 +47,7 @@ export function AskField({ accepting, lockedSeconds, hasEntries, onAsk, onMinimi
     <form
       ref={fieldRef}
       onSubmit={handleSubmit}
-      className="group/field pointer-events-auto grid w-full origin-bottom cursor-text grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-1 rounded-b-[10px] border border-outline-variant/15 border-t-plate-line bg-page-background py-1 pr-2 pl-4 shadow-[0_14px_28px_-8px_rgb(16_19_25/0.18),0_2px_4px_rgb(16_19_25/0.04)]"
+      className="group/field pointer-events-auto relative grid w-full origin-bottom cursor-text grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-1 rounded-b-[10px] border border-outline-variant/15 border-t-plate-line bg-page-background py-1 pr-2 pl-4 shadow-[0_14px_28px_-8px_rgb(16_19_25/0.18),0_2px_4px_rgb(16_19_25/0.04)]"
     >
       <span
         aria-hidden="true"
@@ -61,6 +63,8 @@ export function AskField({ accepting, lockedSeconds, hasEntries, onAsk, onMinimi
           aria-label={ASK_LABEL}
           value={value}
           disabled={!accepting}
+          readOnly={sealed}
+          aria-disabled={sealed || undefined}
           onChange={(event) => setValue(event.target.value)}
           className={`w-full border-0 bg-transparent py-2 text-body-md text-text-primary outline-none disabled:cursor-not-allowed ${empty ? 'caret-transparent' : 'caret-accent'}`}
         />
@@ -102,7 +106,8 @@ export function AskField({ accepting, lockedSeconds, hasEntries, onAsk, onMinimi
           </svg>
         </button>
       )}
-      <MinimizeButton onClick={onMinimize} className="col-start-4" />
+      {sealed && <SealVeil className="cursor-not-allowed bg-plate-line/60" />}
+      <MinimizeButton onClick={onMinimize} className="relative z-30 col-start-4" />
     </form>
   );
 }

@@ -159,6 +159,7 @@ export interface AskDockProps {
   onRetry: (id: number) => void;
   onClear: () => void;
   initialMode?: DockMode;
+  sealed?: boolean;
 }
 
 /**
@@ -167,7 +168,17 @@ export interface AskDockProps {
  * 접기 버튼은 오른쪽 아래의 작은 버튼으로 완전히 접는다.
  * 펼친 카드는 modal이 아니다. 본문 스크롤과 click을 막지 않는다.
  */
-export function AskDock({ entries, busy, lockedSeconds, headings, onAsk, onRetry, onClear, initialMode = 'pill' }: AskDockProps) {
+export function AskDock({
+  entries,
+  busy,
+  lockedSeconds,
+  headings,
+  onAsk,
+  onRetry,
+  onClear,
+  initialMode = 'pill',
+  sealed = false,
+}: AskDockProps) {
   const [mode, setMode] = useState<DockMode>(initialMode);
   const doneCount = entries.filter((entry) => entry.status === 'done').length;
   const [seenDone, setSeenDone] = useState(doneCount);
@@ -278,7 +289,15 @@ export function AskDock({ entries, busy, lockedSeconds, headings, onAsk, onRetry
 
         {mode === 'open' && (
           <>
-            <AskThread entries={entries} busy={busy} headings={headings} onRetry={onRetry} onClear={onClear} cardRef={parts.card} />
+            <AskThread
+              entries={entries}
+              busy={busy}
+              headings={headings}
+              onRetry={onRetry}
+              onClear={onClear}
+              cardRef={parts.card}
+              sealed={sealed}
+            />
             <AskField
               accepting={accepting}
               lockedSeconds={lockedSeconds}
@@ -287,6 +306,7 @@ export function AskDock({ entries, busy, lockedSeconds, headings, onAsk, onRetry
               onMinimize={() => go('mini')}
               fieldRef={parts.field}
               inputRef={input}
+              sealed={sealed}
             />
           </>
         )}
