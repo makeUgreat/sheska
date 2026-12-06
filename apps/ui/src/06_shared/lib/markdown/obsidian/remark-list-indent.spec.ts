@@ -79,7 +79,7 @@ describe('remarkListIndent', () => {
     const body = ['2. 두 가지 해법', '   2-1. 규칙 기반', '        - 규칙을 사람이 알 때'].join('\n');
 
     expect(itemsOf(body)).toEqual([
-      ['두 가지 해법\n2-1. 규칙 기반', 1],
+      ['두 가지 해법2-1. 규칙 기반', 1],
       ['규칙을 사람이 알 때', 2],
     ]);
   });

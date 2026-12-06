@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { hasCodeBlock, hasMath, parseMarkdown } from './markdown-plugins';
 
+describe('parseMarkdown', () => {
+  it('빈 줄 없이 바꾼 줄은 문단 안의 줄바꿈으로 남긴다', () => {
+    const [paragraph] = parseMarkdown(['**첫째, 기존 모델이 흡수한다.**', '가장 빨리 만들 수 있다.'].join('\n')).children;
+
+    expect(paragraph.type === 'paragraph' && paragraph.children.map((child) => child.type)).toEqual(['strong', 'break', 'text']);
+  });
+});
+
 function readsCodeBlock(body: string) {
   return hasCodeBlock(parseMarkdown(body));
 }

@@ -42,12 +42,8 @@ function readMarker(children: RootContent[]): string | null {
   return MARKER_ONLY.exec(only.value.trim())?.[1] ?? null;
 }
 
-/** 표 바로 뒤에 붙은 표시는 GFM이 칸 하나짜리 행으로 읽는다. */
 function readMarkerBlock(node: RootContent): string | null {
   if (node.type === 'paragraph') return readMarker(node.children);
-  if (node.type === 'tableRow' && node.children.length === 1) {
-    return readMarker(node.children[0].children);
-  }
   return null;
 }
 
@@ -69,7 +65,6 @@ function anchorTarget(parent: Root | (RootContent & MarkdownParent), node: RootC
 }
 
 function markerOwner(parent: Root | (RootContent & MarkdownParent), previous: RootContent | undefined): RootContent | Root | undefined {
-  if (parent.type === 'table') return parent;
   return previous && anchorTarget(parent, previous);
 }
 

@@ -4,9 +4,6 @@ import { useCopyToClipboard } from '../../lib';
 
 const LABEL = 'font-mono text-label-sm tracking-normal text-on-surface-muted';
 
-/** 원문의 fence 첫 줄처럼 읽히게 한다. */
-const FENCE_MARK = "before:content-['```'_/_'']";
-
 const InsideCodeBlock = createContext(false);
 
 /** 언어를 적지 않은 fence는 className조차 없으므로 class로는 inline과 가를 수 없다. */
@@ -16,7 +13,6 @@ export function useInsideCodeBlock() {
 
 const LANGUAGE_PREFIX = 'language-';
 
-/** 원문에 없는 말이므로 fence 기호를 붙이지 않는다. */
 const PLAIN_TEXT_LABEL = 'text';
 
 function languageOf(node?: Element) {
@@ -100,7 +96,7 @@ export function CodeBlock({ children, node }: { children?: ReactNode; node?: Ele
        * 없는 대문자 mono 잉크는 line box 중앙보다 위에 앉기 때문이다.
        */}
       <div className="flex items-center justify-between gap-4 border-b border-outline-variant/25 px-5 pt-[9px] pb-2">
-        {language ? <span className={`${LABEL} ${FENCE_MARK}`}>{language}</span> : <span className={LABEL}>{PLAIN_TEXT_LABEL}</span>}
+        <span className={LABEL}>{language ?? PLAIN_TEXT_LABEL}</span>
         <CopyButton source={body} />
       </div>
       <pre ref={body} className="overflow-x-auto px-5 py-4 font-mono text-code-block text-on-surface">
