@@ -185,6 +185,23 @@ export const InlineFormatting: Story = {
   },
 };
 
+export const Footnotes: Story = {
+  args: {
+    body: [
+      '## 핸드셰이크',
+      '',
+      'TLS 종단 지점으로서 HTTPS 요청을 처리할 때 따르는 프로토콜 원리는 같다.[^tls] 장비가 뒤쪽 서버를 대신해 여는 진입점도 같은 원리를 따른다.[^vip]',
+      '',
+      '같은 출처를 다시 가리킬 수도 있다.[^tls]',
+      '',
+      '[^tls]: IETF [RFC 8446 (TLS 1.3)](https://datatracker.ietf.org/doc/html/rfc8446). *ClientHello*의 server_name을 바탕으로 서버가 인증서를 고른다.',
+      '[^vip]: 가상 IP(VIP)와 서비스 포트의 조합이다.',
+      '',
+      '    둘째 문단도 같은 각주에 들여 쓴다.',
+    ].join('\n'),
+  },
+};
+
 /** 다른 노트를 가리키는 link는 API가 대상을 돌려주기 전까지 점선 밑줄의 unresolved로 남는다. */
 export const WikiLinks: Story = {
   args: {

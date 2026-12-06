@@ -2,6 +2,8 @@ import { type Element } from 'hast';
 import { type ComponentProps, type ReactNode } from 'react';
 import { type Components } from 'react-markdown';
 import { CodeBlock, isMathBlock, useInsideCodeBlock } from './code-block';
+import { FootnoteBackLink, FootnoteRef } from './footnote/footnote-link';
+import { FootnoteItem, FootnoteList, FootnoteSection, useInsideFootnotes } from './footnote/footnote-list';
 import { MarkdownImage } from './markdown-image';
 import { CALLOUT_ELEMENT, CALLOUT_TITLE_ELEMENT, WIKI_LINK_ELEMENT } from '../../lib/markdown';
 import { Callout, CalloutTitle } from './obsidian/callout';
@@ -130,6 +132,39 @@ const QUOTE =
   "relative my-8 pl-5 font-serif text-text-primary before:absolute before:-top-1.5 before:-left-1 before:text-[40px] before:leading-none before:text-accent before:content-['“'_/_''] " +
   '[&>p]:mb-2 [&>p:last-child]:mb-0 [&>p]:text-[17px]/[1.7] [&>p]:font-medium [&>p]:text-text-primary [&_:is(ul,ol)]:font-sans';
 
+function ListItem({ className, children, id }: ComponentProps<'li'>) {
+  const insideFootnotes = useInsideFootnotes();
+  if (insideFootnotes) {
+    return (
+      <FootnoteItem id={id} className={BELOW_HEADER}>
+        {children}
+      </FootnoteItem>
+    );
+  }
+
+  return className?.includes('task-list-item') ? (
+    <li id={id} className={anchored(id, 'flex items-baseline gap-2')}>
+      {children}
+    </li>
+  ) : (
+    <li id={id} className={id ? BELOW_HEADER : undefined}>
+      {children}
+    </li>
+  );
+}
+
+/** Mono 숫자와 마침표는 `pl-4`보다 넓어서 두 자리 번호가 화면 밖으로 나간다. */
+function OrderedList({ id, children }: ComponentProps<'ol'>) {
+  const insideFootnotes = useInsideFootnotes();
+  if (insideFootnotes) return <FootnoteList>{children}</FootnoteList>;
+
+  return (
+    <ol id={id} className={anchored(id, `${LIST_BASE} ${LIST_MARK} list-decimal pl-6`)}>
+      {children}
+    </ol>
+  );
+}
+
 const components: Components = {
   h1: HeadingBelowTitle('h1'),
   h2: HeadingBelowTitle('h2'),
@@ -142,16 +177,7 @@ const components: Components = {
       {children}
     </p>
   ),
-  li: ({ className, children, id }) =>
-    className?.includes('task-list-item') ? (
-      <li id={id} className={anchored(id, 'flex items-baseline gap-2')}>
-        {children}
-      </li>
-    ) : (
-      <li id={id} className={id ? BELOW_HEADER : undefined}>
-        {children}
-      </li>
-    ),
+  li: ListItem,
   input: ({ checked }) => (
     <>
       <input type="checkbox" checked={checked} disabled className="sr-only" />
@@ -181,23 +207,38 @@ const components: Components = {
         {children}
       </ul>
     ),
-  /** Mono 숫자와 마침표는 `pl-4`보다 넓어서 두 자리 번호가 화면 밖으로 나간다. */
-  ol: ({ id, children }) => (
-    <ol id={id} className={anchored(id, `${LIST_BASE} ${LIST_MARK} list-decimal pl-6`)}>
-      {children}
-    </ol>
-  ),
+  ol: OrderedList,
   blockquote: ({ id, children }) => (
     <blockquote id={id} className={anchored(id, QUOTE)}>
       {children}
     </blockquote>
   ),
   hr: () => <hr className="my-12 h-auto border-0 text-center font-serif text-[22px] leading-none text-accent before:content-['⁂'_/_'']" />,
-  a: ({ children, href }) => (
-    <a href={href} className={LINK_STYLE}>
-      {children}
-    </a>
-  ),
+  a: ({ node, children, href, id, 'aria-describedby': describedBy, 'aria-label': label }) => {
+    if (node?.properties.dataFootnoteRef) {
+      return (
+        <FootnoteRef id={id} href={href} describedBy={describedBy} className={BELOW_HEADER}>
+          {children}
+        </FootnoteRef>
+      );
+    }
+    if (node?.properties.dataFootnoteBackref !== undefined) {
+      return (
+        <FootnoteBackLink href={href} label={label}>
+          {children}
+        </FootnoteBackLink>
+      );
+    }
+
+    return (
+      <a href={href} className={LINK_STYLE}>
+        {children}
+      </a>
+    );
+  },
+  sup: ({ children }) => <sup className="align-baseline leading-none">{children}</sup>,
+  section: ({ node, children, ...props }) =>
+    node?.properties.dataFootnotes ? <FootnoteSection>{children}</FootnoteSection> : <section {...props}>{children}</section>,
   img: MarkdownImage,
   pre: Pre,
   code: CodeText,

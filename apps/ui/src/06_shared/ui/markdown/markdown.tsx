@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { hasCodeBlock, hasMath, MARKDOWN_PLUGINS, parseMarkdown } from '../../lib/markdown';
+import { FOOTNOTE_OPTIONS } from './footnote/footnote-list';
 import { MARKDOWN_COMPONENTS } from './markdown-components';
 import { type RehypePlugins } from './markdown-highlight';
 import { rehypeSection } from './rehype-section';
@@ -72,7 +73,12 @@ export function Markdown({ body, className = '' }: { body: string; className?: s
 
   return (
     <div ref={article} className={[BODY, className].filter(Boolean).join(' ')}>
-      <ReactMarkdown components={MARKDOWN_COMPONENTS} remarkPlugins={MARKDOWN_PLUGINS} rehypePlugins={useRehypePlugins(body)}>
+      <ReactMarkdown
+        components={MARKDOWN_COMPONENTS}
+        remarkPlugins={MARKDOWN_PLUGINS}
+        remarkRehypeOptions={FOOTNOTE_OPTIONS}
+        rehypePlugins={useRehypePlugins(body)}
+      >
         {body}
       </ReactMarkdown>
     </div>
