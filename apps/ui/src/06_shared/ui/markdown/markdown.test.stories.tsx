@@ -53,6 +53,21 @@ export const Strikethrough: Story = {
   },
 };
 
+export const Emphasis: Story = {
+  name: '별표 하나와 밑줄 하나로 감싼 글자를 기울여 그린다',
+  tags: ['!dev'],
+  args: { body: '*"어디서 쓰이나?"* 를 묻고 _(참고로 예시다)_ 를 덧붙인다' },
+  play: async ({ canvas }) => {
+    const emphases = canvas.getAllByRole('emphasis');
+
+    await expect(emphases.map((emphasis) => emphasis.textContent)).toEqual(['"어디서 쓰이나?"', '(참고로 예시다)']);
+    for (const emphasis of emphases) {
+      const style = getComputedStyle(emphasis);
+      await expect([style.fontStyle, style.fontSynthesisStyle]).toEqual(['italic', 'auto']);
+    }
+  },
+};
+
 export const SingleTilde: Story = {
   name: '물결표 하나는 취소선으로 읽지 않는다',
   tags: ['!dev'],

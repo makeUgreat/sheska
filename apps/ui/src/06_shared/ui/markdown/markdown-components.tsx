@@ -158,6 +158,7 @@ const components: Components = {
       <span aria-hidden="true" className={checked ? DONE_MARK : TODO_MARK} />
     </>
   ),
+  em: ({ children }) => <em className="italic [font-synthesis-style:auto]">{children}</em>,
   del: ({ children }) => <del className="text-text-muted line-through">{children}</del>,
   table: ({ id, children }) => (
     <div id={id} className={anchored(id, 'my-7 overflow-x-auto')}>
