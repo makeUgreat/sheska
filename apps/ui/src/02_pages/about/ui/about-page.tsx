@@ -53,12 +53,15 @@ function ProjectEntry({ project }: { project: Project }) {
 }
 
 function Strong({ children }: { children: string }) {
-  return <strong className="font-semibold text-accent-strong">{children}</strong>;
+  return <strong className="font-semibold text-text-primary">{children}</strong>;
 }
 
 function ProfileIntro() {
   return (
-    <div className="mt-6 grid max-w-[32ch] gap-4 text-pretty break-keep text-text-secondary">
+    <div className="mt-7 grid max-w-[46ch] gap-[22px] leading-[1.85] text-pretty break-keep text-text-secondary">
+      <p className="border-b border-plate-line pb-[22px] text-[20px] leading-[1.65] tracking-[-0.01em] text-text-primary">
+        좋은 설계는 사람과 AI 모두에게 통한다고 생각합니다. 요즘은 그 판단을 감이 아닌 숫자로 확인하는 일에 관심이 있습니다.
+      </p>
       <p>
         개발을 하면서 자주 마주하는 질문은 지금 만든 구조를 내년에도 부담 없이 고칠 수 있는가입니다. 그래서 그동안은 나와 동료가 이해하고
         수정하기 좋은 코드를 기준으로 <Strong>의존성 관리</Strong>, <Strong>도메인 모델 설계</Strong>, <Strong>명확한 계약</Strong>을 살펴
@@ -92,7 +95,7 @@ const RAIL =
 
 export function AboutPage() {
   return (
-    <main className="mx-auto grid max-w-container-terminal gap-14 px-gutter pb-20 pt-12 lg:grid-cols-[4fr_7fr] lg:gap-20 lg:px-14 lg:pb-28 lg:pt-18">
+    <main className="mx-auto grid max-w-[1152px] gap-14 px-gutter pb-20 pt-12 lg:grid-cols-2 lg:gap-20 lg:px-14 lg:pb-28 lg:pt-18">
       <header>
         <h1 className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
           <span className="text-headline-lg font-medium tracking-[-0.03em]">{PROFILE.name}</span>{' '}
