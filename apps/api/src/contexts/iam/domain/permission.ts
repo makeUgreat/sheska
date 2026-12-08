@@ -4,6 +4,7 @@ export const PERMISSION = {
   SOURCES_DELETE: 'sources:delete',
   POSTS_PUBLISH: 'posts:publish',
   POST_VIEWS_READ: 'post_views:read',
+  MEMOS_MANAGE: 'memos:manage',
   API_TOKENS_MANAGE: 'api_tokens:manage',
 } as const;
 
