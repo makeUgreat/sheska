@@ -7,7 +7,7 @@ type PostSeriesEntry = PostSeries['posts'][number];
 
 export function SeriesLine({ series }: { series: PostSeries }) {
   return (
-    <p className="mb-2 flex h-7 items-baseline gap-2.5">
+    <p className="flex min-w-0 items-baseline gap-2.5">
       <span className="sr-only">Series</span>
       <span title={series.name} className="min-w-0 truncate font-sans text-title-sm leading-7 text-text-secondary">
         {series.name}

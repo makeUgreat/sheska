@@ -168,18 +168,18 @@ export const WithSubtitle: Story = {
 };
 
 export const SubtitleUnderTitle: Story = {
-  name: '부제가 있는 글은 제목 바로 아래, 메타 줄 위에 부제를 보인다',
+  name: '부제가 있는 글은 제목 바로 아래, AI 요약 위에 부제를 보인다',
   tags: ['!dev'],
   args: WithSubtitle.args,
   play: async ({ canvas }) => {
     const header = within(canvas.getByRole('banner'));
     const title = header.getByRole('heading', { level: 1, name: 'Feature-Sliced Design in the Sheska UI' });
     const subtitle = header.getByText(SUBTITLE);
-    const updatedAt = header.getByText('2026.09.21');
+    const summary = header.getByRole('region', { name: 'AI summary' });
 
     await expect(subtitle).toBeVisible();
     await expect(title.nextElementSibling).toBe(subtitle);
-    await expect(subtitle.compareDocumentPosition(updatedAt) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await expect(subtitle.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   },
 };
 
