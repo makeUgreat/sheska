@@ -43,7 +43,9 @@ function CodeText({ className, children }: { className?: string; children?: Reac
   return insideCodeBlock ? (
     <code className={className}>{children}</code>
   ) : (
-    <code className="mx-0.5 font-mono text-[0.875em] text-accent-strong">{children}</code>
+    <code className="mx-0.5 rounded bg-accent-tint px-[0.35em] py-[0.1em] box-decoration-clone font-mono text-[0.875em] text-accent-strong">
+      {children}
+    </code>
   );
 }
 
@@ -187,6 +189,7 @@ const components: Components = {
       <span aria-hidden="true" className={checked ? DONE_MARK : TODO_MARK} />
     </>
   ),
+  strong: ({ children }) => <strong className="font-medium text-text-primary">{children}</strong>,
   em: ({ children }) => <em className="italic [font-synthesis-style:auto]">{children}</em>,
   del: ({ children }) => <del className="text-text-muted line-through">{children}</del>,
   table: ({ id, children }) => (
