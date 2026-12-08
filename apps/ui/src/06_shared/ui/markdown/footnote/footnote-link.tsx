@@ -1,8 +1,8 @@
 import { type ReactNode } from 'react';
 
 export const FOOTNOTE_REF_STYLE =
-  'relative -top-[0.55em] rounded-xs px-px font-mono text-[11px] font-medium text-accent-strong no-underline ' +
-  "before:content-['['_/_''] after:content-[']'_/_''] hover:bg-accent-strong hover:text-page-background";
+  'relative -top-[0.55em] rounded-xs px-0.5 font-mono text-[11px] font-medium text-accent-strong no-underline ' +
+  'hover:bg-accent-strong hover:text-page-background';
 
 export function FootnoteRef({
   id,
