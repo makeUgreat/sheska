@@ -2,7 +2,7 @@ import { type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { AI_SUMMARY_NOTICE, type AiSummary, type GetPostResponse } from '@/entities/post';
 import { findProject } from '@/entities/project';
-import { formatDottedDate, type RevealPhase, useStagedReveal } from '@/shared/lib';
+import { type RevealPhase, useStagedReveal } from '@/shared/lib';
 import { AiMark, ArticleLayout, EmptyState, ErrorState } from '@/shared/ui';
 import { RelatedProject } from './post-related-project';
 import { SeriesContents, SeriesLine } from './post-series';
@@ -10,7 +10,7 @@ import { SeriesContents, SeriesLine } from './post-series';
 export type PostArticleState =
   { status: 'loading' } | { status: 'error'; error: Error } | { status: 'empty' } | { status: 'success'; post: GetPostResponse };
 
-/** `canOpenViews`면 조회수가 조회내역으로 가는 링크가 된다. 소유자만 조회내역을 읽을 수 있다. */
+/** `canOpenViews`면 제목 위 줄 끝에 조회내역으로 가는 조회수를 보인다. 소유자만 조회내역을 읽을 수 있다. */
 export function PostArticleSection({ state, canOpenViews = false }: { state: PostArticleState; canOpenViews?: boolean }) {
   if (state.status === 'loading') {
     return (
@@ -94,54 +94,40 @@ function PendingBack() {
 /**
  * 좁은 화면에서는 제목 위 왼쪽에 선다. 넓은 화면에서는 본문 heading의 `##`처럼 제목 첫 줄 왼쪽 여백에 건다.
  * 그림의 오른쪽 끝과 제목 사이를 `##`과 같은 gutter로 둔다. 제목 첫 줄 높이 38.4px의 가운데에 맞춘다.
- * 시리즈 줄이 있으면 그 높이 28px과 아래 여백 8px만큼 내려간다.
+ * 제목 위 줄(시리즈나 조회수)이 있으면 그 높이 28px과 아래 여백 8px만큼 내려간다.
  */
 const BACK_BESIDE_TITLE = 'mb-2 margin-label:absolute margin-label:right-[calc(100%+var(--spacing-gutter)-7px)] margin-label:m-0';
 
 function PostHeader({ post, canOpenViews }: { post: GetPostResponse; canOpenViews: boolean }) {
+  const hasTopLine = post.series !== null || canOpenViews;
+
   return (
     <>
       <div className="relative">
-        <BackToPosts className={`${BACK_BESIDE_TITLE} ${post.series ? 'margin-label:top-[39px]' : 'margin-label:top-[3px]'}`} />
-        {post.series && <SeriesLine series={post.series} />}
+        <BackToPosts className={`${BACK_BESIDE_TITLE} ${hasTopLine ? 'margin-label:top-[39px]' : 'margin-label:top-[3px]'}`} />
+        {hasTopLine && (
+          <div className="mb-2 flex h-7 items-baseline gap-4">
+            {post.series && <SeriesLine series={post.series} />}
+            {canOpenViews && <ViewsLink postId={post.postId} viewCount={post.viewCount} />}
+          </div>
+        )}
         <hgroup>
           <h1 className="break-words font-sans text-headline-md text-text-primary">{post.title}</h1>
           {post.subtitle && <p className="mt-1.5 break-words text-body-lg text-text-muted">{post.subtitle}</p>}
         </hgroup>
       </div>
-      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-mono text-label-sm uppercase text-text-muted">
-        <span>
-          Updated{' '}
-          <time dateTime={post.updatedAt} className="tabular-nums text-text-secondary">
-            {formatDottedDate(post.updatedAt)}
-          </time>
-        </span>
-        <span>
-          Created{' '}
-          <time dateTime={post.createdAt} className="tabular-nums text-text-secondary">
-            {formatDottedDate(post.createdAt)}
-          </time>
-        </span>
-        {canOpenViews ? (
-          <ViewsLink postId={post.postId} viewCount={post.viewCount} />
-        ) : (
-          <span>
-            <span className="tabular-nums text-text-secondary">{post.viewCount}</span> views
-          </span>
-        )}
-      </p>
       <Summary key={post.postId} postId={post.postId} summary={post.summary} />
     </>
   );
 }
 
-/** 눌러야 갈 수 있다는 표시는 hover 때만 드러낸다. 평소에는 방문자에게 보이는 줄과 같다. */
+/** 눌러야 갈 수 있다는 표시는 hover 때만 드러낸다. */
 function ViewsLink({ postId, viewCount }: { postId: string; viewCount: number }) {
   return (
     <Link
       to={`/posts/${postId}/views`}
       aria-label={`${viewCount} views, open view history`}
-      className="group/views inline-flex items-center gap-1 rounded-sm transition-colors duration-150 hover:text-accent-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 motion-reduce:transition-none"
+      className="group/views ml-auto inline-flex shrink-0 items-center gap-1 rounded-sm font-mono text-label-sm uppercase text-text-muted transition-colors duration-150 hover:text-accent-strong focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 motion-reduce:transition-none"
     >
       <span className="tabular-nums text-text-secondary transition-colors duration-150 group-hover/views:text-accent-strong motion-reduce:transition-none">
         {viewCount}

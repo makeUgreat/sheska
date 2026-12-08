@@ -93,15 +93,14 @@ export const Loading: Story = {
   },
 };
 
-export const TitleDateAndViews: Story = {
-  name: 'post 제목과 갱신 일자, 조회수를 렌더링한다',
+export const TitleWithoutDates: Story = {
+  name: 'post 제목을 렌더링하고 작성일과 갱신일은 보이지 않는다',
   tags: ['!dev'],
   decorators: [withPage(buildMockHttpClient().client)],
   play: async ({ canvas }) => {
     await waitFor(() => expect(canvas.getByRole('heading', { level: 1, name: '테스트 포스트' })).toBeDefined());
 
-    await expect(canvas.getAllByText('2026.01.05')).toHaveLength(2);
-    await expect(canvas.getByText((_, element) => element?.tagName === 'SPAN' && element.textContent === '7 views')).toBeDefined();
+    await expect(canvas.queryByText('2026.01.05')).toBeNull();
   },
 };
 
@@ -230,13 +229,13 @@ export const OwnerViewHistoryLink: Story = {
 };
 
 export const GuestViewCount: Story = {
-  name: '방문자에게는 조회수가 링크가 아니다',
+  name: '방문자에게는 조회수를 보이지 않는다',
   tags: ['!dev'],
   decorators: [withPage(buildMockHttpClient({ get: respondToSession(false) }).client)],
   play: async ({ canvas }) => {
     await canvas.findByRole('heading', { level: 1, name: '테스트 포스트' });
 
-    await expect(canvas.queryByRole('link', { name: /views/ })).toBeNull();
+    await expect(canvas.queryByText(/views/)).toBeNull();
   },
 };
 
