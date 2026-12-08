@@ -20,7 +20,12 @@ function Glyph({ children }: { children: ReactNode }) {
   );
 }
 
-export function CopyButton({ value, label }: { value: string; label: string }) {
+const VARIANT = {
+  outline: 'border border-outline-variant/25 text-text-secondary hover:border-text-primary hover:text-text-primary',
+  plain: 'text-text-muted hover:text-accent-strong',
+} as const;
+
+export function CopyButton({ value, label, variant = 'outline' }: { value: string; label: string; variant?: 'outline' | 'plain' }) {
   const { result, copy } = useCopyToClipboard();
 
   return (
@@ -30,7 +35,7 @@ export function CopyButton({ value, label }: { value: string; label: string }) {
         onClick={() => copy(value)}
         aria-label={label}
         title={label}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-outline-variant/25 text-text-secondary transition-colors hover:border-text-primary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className={`inline-flex size-8 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${VARIANT[variant]}`}
       >
         {result === 'copied' && (
           <Glyph>

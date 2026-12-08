@@ -9,6 +9,7 @@ const SECTIONS = [
   { href: '/posts', label: 'posts', ownerOnly: false },
   { href: '/about', label: 'about', ownerOnly: false },
   { href: '/sources', label: 'sources', ownerOnly: true },
+  { href: '/memos', label: 'memos', ownerOnly: true },
 ] as const;
 
 const FOCUS_RING =
