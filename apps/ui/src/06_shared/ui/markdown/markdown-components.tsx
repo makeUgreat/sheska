@@ -191,15 +191,15 @@ const components: Components = {
   del: ({ children }) => <del className="text-text-muted line-through">{children}</del>,
   table: ({ id, children }) => (
     <div id={id} className={anchored(id, 'my-7 overflow-x-auto')}>
-      <table className="w-full border-collapse text-left text-body-md text-text-secondary">{children}</table>
+      <table className="w-full border-collapse text-left text-body-sm text-text-secondary">{children}</table>
     </div>
   ),
   th: ({ children }) => (
-    <th className="border-b border-outline-variant/20 px-3 py-2 first:pl-0 last:pr-0 font-mono text-label-sm font-normal uppercase text-text-muted">
+    <th className="border-b border-text-primary px-3.5 py-2 first:pl-0 last:pr-0 text-[13px]/[1.5] font-semibold text-text-primary">
       {children}
     </th>
   ),
-  td: ({ children }) => <td className="border-b border-outline-variant/10 px-3 py-2 first:pl-0 last:pr-0 align-top">{children}</td>,
+  td: ({ children }) => <td className="border-b border-plate-line px-3.5 py-2 first:pl-0 last:pr-0 align-top">{children}</td>,
   ul: ({ className, children, id }) =>
     className?.includes('contains-task-list') ? (
       <ul id={id} className={anchored(id, `${LIST_BASE} list-none pl-0`)}>
