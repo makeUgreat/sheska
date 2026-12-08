@@ -187,6 +187,7 @@ const components: Components = {
       <span aria-hidden="true" className={checked ? DONE_MARK : TODO_MARK} />
     </>
   ),
+  strong: ({ children }) => <strong className="font-medium text-text-primary">{children}</strong>,
   em: ({ children }) => <em className="italic [font-synthesis-style:auto]">{children}</em>,
   del: ({ children }) => <del className="text-text-muted line-through">{children}</del>,
   table: ({ id, children }) => (
