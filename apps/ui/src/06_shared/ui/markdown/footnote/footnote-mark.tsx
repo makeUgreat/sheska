@@ -125,15 +125,7 @@ export function FootnoteMark({ href, id, label, className, children }: FootnoteM
         </a>
       </sup>
       {open && (
-        <FootnotePreview
-          anchor={anchor}
-          cardRef={card}
-          href={href}
-          label={label}
-          onPointerEnter={onCardPointerEnter}
-          onPointerLeave={onPointerLeave}
-          onClose={close}
-        >
+        <FootnotePreview anchor={anchor} cardRef={card} label={label} onPointerEnter={onCardPointerEnter} onPointerLeave={onPointerLeave}>
           {children}
         </FootnotePreview>
       )}
