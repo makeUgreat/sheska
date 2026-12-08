@@ -19,6 +19,8 @@ related:
   - 임베딩 품질을 정하는 결정은 `ingestion`에 둠
 - `iam` (지원): 소유자 인증, 세션, API 토큰
   - 누가 요청했는지만 판단함. source, post 같은 `library`의 개념을 모름
+- `notebook` (지원): 소유자의 메모
+  - vault와 동기화하지 않음. source, post를 모르고 `library`도 `notebook`을 모름
 
 ## 의존 관계
 - 다른 bounded context의 aggregate는 식별자로만 참조함

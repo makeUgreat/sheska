@@ -5,6 +5,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { IamModule } from '@contexts/iam';
 import { ownerPasswordSecretConfig } from '@contexts/iam/infrastructure/owner-password/secret/owner-password.secret.config';
 import { LibraryModule } from '@contexts/library/library.module';
+import { NotebookModule } from '@contexts/notebook';
 import { ollamaConfig } from '@contexts/ingestion/infrastructure/embedding/ollama-http/ollama-http.config';
 import { anthropicConfig } from '@contexts/library/infrastructure/text-generation/anthropic/anthropic.config';
 import { IngestionModule } from '@contexts/ingestion/ingestion.module';
@@ -47,6 +48,7 @@ import { RedisModule } from './redis/redis.module';
     LibraryModule.forRoot(),
     IngestionModule.forRoot(),
     IamModule.forRoot(),
+    NotebookModule.forRoot(),
     OutboxModule,
   ],
   providers: [
