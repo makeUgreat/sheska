@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>fetch probe</title>
+    <style>
+      body { font: 14px/1.5 ui-monospace, Menlo, monospace; margin: 16px; color: #111; }
+      table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+      th, td { border: 1px solid #ccc; padding: 6px; text-align: left; vertical-align: top; word-break: break-all; }
+      .ok { color: #0a7a2f; }
+      .fail { color: #c0262d; }
+      button { font: inherit; padding: 6px 12px; margin-top: 12px; }
+      #ua { color: #555; }
+    </style>
+  </head>
+  <body>
+    <h1>fetch probe</h1>
+    <p id="ua"></p>
+    <table>
+      <thead>
+        <tr><th>case</th><th>credentials</th><th>Content-Type</th><th>result</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button id="rerun" type="button">run again</button>
+    <script>
+      const URL_ = 'https://api-sheska.meogle.co.kr/posts';
+      const CASES = [
+        { name: 'A', credentials: false, contentType: false },
+        { name: 'B', credentials: true, contentType: false },
+        { name: 'C', credentials: false, contentType: true },
+        { name: 'D', credentials: true, contentType: true },
+      ];
+
+      async function probe({ credentials, contentType }) {
+        const init = { credentials: credentials ? 'include' : 'omit', cache: 'no-store' };
+        if (contentType) init.headers = { 'Content-Type': 'application/json' };
+        init.signal = AbortSignal.timeout(10000);
+        try {
+          const res = await fetch(URL_, init);
+          const body = await res.text();
+          return { ok: res.ok, text: `HTTP ${res.status}, ${body.length} bytes` };
+        } catch (error) {
+          return { ok: false, text: `${error.name}: ${error.message}` };
+        }
+      }
+
+      async function run() {
+        document.getElementById('ua').textContent = navigator.userAgent;
+        const rows = document.getElementById('rows');
+        rows.replaceChildren();
+        for (const c of CASES) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${c.name}</td><td>${c.credentials ? 'include' : 'omit'}</td><td>${c.contentType ? 'yes' : 'no'}</td><td>…</td>`;
+          rows.append(tr);
+          const result = await probe(c);
+          const cell = tr.lastElementChild;
+          cell.textContent = result.text;
+          cell.className = result.ok ? 'ok' : 'fail';
+        }
+      }
+
+      document.getElementById('rerun').addEventListener('click', run);
+      run();
+    </script>
+  </body>
+</html>
