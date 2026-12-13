@@ -13,7 +13,7 @@ const views: PostView[] = [
   { viewedAt: at(21, 14, 5), ip: '203.0.113.24', client: MAC_CHROME },
   {
     viewedAt: at(21, 13, 31),
-    ip: '198.51.100.7',
+    ip: '2001:0db8:85a3:0000:0000:8a2e:0370:7334',
     client:
       'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
   },

@@ -74,22 +74,32 @@ export const Rows: Story = {
     await context.canvas.findByRole('table');
 
     await expect(rowTexts(context)).toEqual([
-      ['11.21 14:05', '203.0.113.24', 'Mozilla/5.0 (Macintosh) Chrome/131.0.0.0'],
-      ['11.21 11:48', '192.0.2.15', 'unknown'],
-      ['11.20 22:40', '198.51.100.42', 'Mozilla/5.0 (Windows NT 10.0) Firefox/132.0'],
+      ['2026.11.21 14:05', '203.0.113.24', 'Mozilla/5.0 (Macintosh) Chrome/131.0.0.0'],
+      ['2026.11.21 11:48', '192.0.2.15', 'unknown'],
+      ['2026.11.20 22:40', '198.51.100.42', 'Mozilla/5.0 (Windows NT 10.0) Firefox/132.0'],
     ]);
     await expect(context.canvas.getByText('End of history')).toBeDefined();
   },
 };
 
-export const ClientTitle: Story = {
-  name: '방문 수단은 hover로 원문 전체를 보인다',
-  tags: ['!dev'],
-  decorators: [withPage(buildClient().client)],
-  play: async ({ canvas }) => {
-    const cell = await canvas.findByRole('cell', { name: 'Mozilla/5.0 (Macintosh) Chrome/131.0.0.0' });
+const LONG_IP = '2001:0db8:85a3:0000:0000:8a2e:0370:7334';
+const LONG_CLIENT = `Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) ${'AppleWebKit/605.1.15'.repeat(4)}`;
 
-    await expect(cell.getAttribute('title')).toBe('Mozilla/5.0 (Macintosh) Chrome/131.0.0.0');
+export const LongValues: Story = {
+  name: '긴 IP와 방문 수단은 칸을 넘지 않고 줄을 바꾼다',
+  tags: ['!dev'],
+  decorators: [
+    withPage(
+      buildClient(fn(() => Promise.resolve({ views: [{ viewedAt: at(21, 14, 5), ip: LONG_IP, client: LONG_CLIENT }], nextCursor: null })))
+        .client,
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const ip = await canvas.findByRole('cell', { name: LONG_IP });
+    const client = canvas.getByRole('cell', { name: LONG_CLIENT });
+
+    await expect(ip.scrollWidth).toBeLessThanOrEqual(ip.clientWidth);
+    await expect(client.scrollWidth).toBeLessThanOrEqual(client.clientWidth);
   },
 };
 

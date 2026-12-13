@@ -1,6 +1,6 @@
 import { type Ref } from 'react';
 import { type PostView } from '@/entities/post';
-import { formatDottedMonthDay, formatTime } from '@/shared/lib';
+import { formatDottedDate, formatTime } from '@/shared/lib';
 import { EmptyState, EndOfList, ErrorState } from '@/shared/ui';
 
 export type PostViewsState =
@@ -26,7 +26,7 @@ export function PostViewsSection({ state }: { state: PostViewsState }) {
   }
 }
 
-/** 좁은 화면에서는 표 상자 안에서만 가로로 밀린다. 방문 수단은 한 줄로 자르고 원문은 hover로 보인다. */
+/** 좁은 화면에서는 표 상자 안에서만 가로로 밀린다. IP와 방문 수단은 자르지 않고 칸 안에서 줄을 바꾼다. */
 function PostViewsTable({
   views,
   hasNextPage,
@@ -79,13 +79,11 @@ function PostViewRow({ view, startsDay }: { view: PostView; startsDay: boolean }
     <tr data-starts-day={startsDay || undefined}>
       <td className={`${cell} whitespace-nowrap tabular-nums text-text-secondary`}>
         <time dateTime={view.viewedAt}>
-          <span className="text-text-muted">{formatDottedMonthDay(view.viewedAt)}</span> {formatTime(view.viewedAt)}
+          <span className="text-text-muted">{formatDottedDate(view.viewedAt)}</span> {formatTime(view.viewedAt)}
         </time>
       </td>
-      <td className={`${cell} whitespace-nowrap tabular-nums text-text-primary`}>{view.ip}</td>
-      <td className={`${cell} truncate text-text-muted ${unknown ? 'italic' : ''}`} title={unknown ? undefined : view.client}>
-        {view.client}
-      </td>
+      <td className={`${cell} wrap-anywhere tabular-nums text-text-primary`}>{view.ip}</td>
+      <td className={`${cell} wrap-anywhere text-text-muted ${unknown ? 'italic' : ''}`}>{view.client}</td>
     </tr>
   );
 }
@@ -95,5 +93,5 @@ function startsDay(views: PostView[], index: number): boolean {
   const previous = views[index - 1];
   if (!previous) return false;
 
-  return formatDottedMonthDay(previous.viewedAt) !== formatDottedMonthDay(views[index].viewedAt);
+  return formatDottedDate(previous.viewedAt) !== formatDottedDate(views[index].viewedAt);
 }
