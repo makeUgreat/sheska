@@ -776,6 +776,7 @@ describe('PostPgDrizzleQuery', () => {
       expect(result?.summary).toEqual({ kind: 'completed', sentences: ['첫 문장임', '둘째 문장임'], model: 'claude-haiku-5-5' });
     });
 
+    // nocap: library-summary-9
     it('상세는 정보형 요약을, 목록과 검색은 안내형 요약을 돌려준다', async () => {
       const source = await sources.insert(buildSource({ externalSourceId: 'Notes/pq-summary-list.md', title: 'Outbox 요약 목록' }));
       await posts.insert(buildPost({ sourceId: source.id }));

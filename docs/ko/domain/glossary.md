@@ -35,6 +35,10 @@ read_when:
   - source와 다름. 발행하지 않은 source도 있음
 - 발행: source를 post로 만드는 일임
 - 발행 취소: post를 지워 source만 남기는 일임
+- 요약(`PostSummary`): AI가 post 본문으로 만든 글임. 한 post에 종류마다 하나씩 있음
+- 정보형 요약(`informative`): 본문 대신 읽을 수 있게 글의 흐름과 결론을 3~4문장에 담은 요약임. post 상세에 보임
+- 안내형 요약(`indicative`): 글이 무엇에 관한 것인지 알려 주어 읽을 글을 고르게 돕는 요약임. 글 목록과 검색 결과에 보임
+  - 정보형 요약과 달리 본문을 대신하지 않음. 문장 수를 정하지 않음
 - 시리즈(`SourceSeries`): 같은 frontmatter `series` 이름으로 묶은 글의 차례임
   - 한 글의 자리는 `series_order`로 정함(`library-source-9`)
 - 관련 프로젝트(`SourceProject`): 글이 다루는 프로젝트임. frontmatter `project`에 적고, 앞뒤 공백을 지운 소문자로 저장함(`library-source-12`)
