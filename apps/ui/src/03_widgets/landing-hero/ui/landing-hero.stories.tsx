@@ -108,3 +108,32 @@ export const StatusLineAt320: Story = statusLineClearsOutput(320);
 export const StatusLineAt375: Story = statusLineClearsOutput(375);
 
 export const StatusLineAt1280: Story = statusLineClearsOutput(1280);
+
+export const LinkPreview: Story = {
+  name: '아이콘에 마우스를 올리면 입력 줄에 같은 일을 하는 명령이 보이고, 떠나면 사라진다',
+  tags: ['!dev'],
+  decorators: [withSession(false)],
+  play: async ({ canvas, userEvent }) => {
+    const posts = await canvas.findByRole('link', { name: 'posts' });
+
+    await userEvent.hover(posts);
+    await expect(await canvas.findByText('open posts')).toBeDefined();
+
+    await userEvent.unhover(posts);
+    await expect(canvas.queryByText('open posts')).toBeNull();
+  },
+};
+
+export const LinkPreviewOutsideHome: Story = {
+  name: '홈 밖에서는 미리보기 명령이 ~/ 경로를 쓴다',
+  tags: ['!dev'],
+  decorators: [withSession(false)],
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(await canvas.findByLabelText('guest@hash:~$'), 'cd /dev{Enter}');
+    await canvas.findByLabelText('guest@hash:/dev$');
+
+    await userEvent.hover(canvas.getByRole('link', { name: 'GitHub (opens in a new tab)' }));
+
+    await expect(await canvas.findByText('open ~/github')).toBeDefined();
+  },
+};

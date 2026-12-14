@@ -37,6 +37,7 @@ export function useShellCommands() {
 
   return {
     viewer,
+    directory: where,
     commands,
     prompt: {
       identity: `${viewer}@hash`,
