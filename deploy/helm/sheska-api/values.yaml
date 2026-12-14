@@ -8,7 +8,7 @@ config:
 image:
   repository: willom2c/sheska-api
   pullPolicy: IfNotPresent
-  tag: "sha-88c553d0a0bf046968443874afda40d1d9b17368"
+  tag: "sha-e8972f251877b58790c12b0d15eafc298fce6e48"
 service:
   type: ClusterIP
   port: 3000
