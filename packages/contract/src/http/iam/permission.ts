@@ -17,6 +17,8 @@ export const PERMISSION = {
   POST_VIEWS_READ: 'post_views:read',
   /** 메모를 쓰고, 목록을 보고, 지운다. */
   MEMOS_MANAGE: 'memos:manage',
+  /** about 페이지의 소유자 소개(이름, 영어 이름, 헤드라인, 자기소개)를 고친다. */
+  PROFILE_MANAGE: 'profile:manage',
   /** API 토큰을 발급하고, 목록을 보고, 폐기한다. 이 권한을 받은 토큰은 다른 토큰을 만들 수 있다. */
   API_TOKENS_MANAGE: 'api_tokens:manage',
 } as const;

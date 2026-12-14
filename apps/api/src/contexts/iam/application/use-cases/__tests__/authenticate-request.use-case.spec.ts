@@ -73,6 +73,7 @@ describe('AuthenticateRequestUseCase', () => {
         'posts:publish',
         'post_views:read',
         'memos:manage',
+        'profile:manage',
         'api_tokens:manage',
       ],
     });

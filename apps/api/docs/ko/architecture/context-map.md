@@ -21,6 +21,8 @@ related:
   - 누가 요청했는지만 판단함. source, post 같은 `library`의 개념을 모름
 - `notebook` (지원): 소유자의 메모
   - vault와 동기화하지 않음. source, post를 모르고 `library`도 `notebook`을 모름
+- `portfolio` (지원): 방문자에게 보여 주는 소유자 소개
+  - vault와 동기화하지 않음. 다른 bounded context를 모르고 다른 bounded context도 `portfolio`를 모름
 
 ## 의존 관계
 - 다른 bounded context의 aggregate는 식별자로만 참조함

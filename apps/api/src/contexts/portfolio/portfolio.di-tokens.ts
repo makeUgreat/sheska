@@ -1,0 +1,2 @@
+export const PROFILE_REPOSITORY = Symbol('PROFILE_REPOSITORY');
+export const PROFILE_QUERY = Symbol('PROFILE_QUERY');

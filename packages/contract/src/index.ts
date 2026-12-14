@@ -9,3 +9,4 @@ export * from './http/iam/permission.js';
 export * from './http/iam/auth.js';
 export * from './http/iam/api-token.js';
 export * from './http/notebook/memo.js';
+export * from './http/portfolio/profile.js';
