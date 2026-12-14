@@ -113,13 +113,19 @@ function ProfileSlot() {
   const owner = useViewer() === 'owner';
   const { data, isSuccess } = useProfile();
   const [editing, setEditing] = useState(false);
+  const [returnFocus, setReturnFocus] = useState(false);
   const profile = data?.profile ?? null;
-  const edit = owner && <EditProfileButton onClick={() => setEditing(true)} />;
+  const edit = owner && <EditProfileButton onClick={() => setEditing(true)} autoFocus={returnFocus} />;
+
+  function closeEditor() {
+    setEditing(false);
+    setReturnFocus(true);
+  }
 
   if (editing) {
     return (
       <header className="min-w-0">
-        <ProfileForm profile={profile} onClose={() => setEditing(false)} />
+        <ProfileForm profile={profile} onClose={closeEditor} />
       </header>
     );
   }

@@ -1,8 +1,9 @@
-export function EditProfileButton({ onClick }: { onClick: () => void }) {
+export function EditProfileButton({ onClick, autoFocus = false }: { onClick: () => void; autoFocus?: boolean }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      autoFocus={autoFocus}
       aria-label="소개 고치기"
       title="소개 고치기"
       className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:text-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
