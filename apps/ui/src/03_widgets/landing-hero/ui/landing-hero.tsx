@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { HOME } from '@/features/terminal-browse';
 import { useSeason } from '@/shared/lib';
 import { Terminal, type TerminalHandle } from '@/shared/ui';
 import { useShellCommands } from '../model/use-shell-commands';
@@ -15,11 +16,13 @@ const LOGO = [' _  _   _   ___ _  _ ', '| || | /_\\ / __| || |', '| __ |/ _ \\\\
 
 export function LandingHero({ articlesHref, aboutHref, githubHref }: { articlesHref: string; aboutHref: string; githubHref: string }) {
   const terminal = useRef<TerminalHandle>(null);
-  const { viewer, commands: shellCommands, prompt } = useShellCommands();
+  const { viewer, directory, commands: shellCommands, prompt } = useShellCommands();
+  const [preview, setPreview] = useState<string>();
   const owner = viewer === 'owner';
   const winter = useSeason() === 'winter';
   const snow = useSnowCommand();
   const commands = winter ? [...shellCommands, snow.command] : shellCommands;
+  const openCommand = (name: string) => `open ${directory === HOME ? name : `~/${name}`}`;
 
   return (
     <section className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-white px-4 pb-24 pt-12">
@@ -28,7 +31,13 @@ export function LandingHero({ articlesHref, aboutHref, githubHref }: { articlesH
 
       <div className="z-10 mx-auto w-full max-w-container-terminal px-0 sm:px-6">
         <div className="relative">
-          <HeroLinks articlesHref={articlesHref} aboutHref={aboutHref} githubHref={githubHref} />
+          <HeroLinks
+            articlesHref={articlesHref}
+            aboutHref={aboutHref}
+            githubHref={githubHref}
+            commands={{ posts: openCommand('posts'), about: openCommand('about'), github: openCommand('github') }}
+            onPreview={setPreview}
+          />
           <TerminalWindow
             yellowLabel={owner ? 'Log out' : 'Log in'}
             onYellowClick={() => terminal.current?.run(owner ? 'exit' : 'su')}
@@ -39,6 +48,7 @@ export function LandingHero({ articlesHref, aboutHref, githubHref }: { articlesH
               ref={terminal}
               commands={commands}
               prompt={prompt}
+              suggestion={preview}
               className="relative min-h-0 flex-1 p-4 [scrollbar-color:rgb(255_255_255/0.2)_transparent] [scrollbar-width:thin] sm:p-6"
               banner={
                 <div className="mb-4">

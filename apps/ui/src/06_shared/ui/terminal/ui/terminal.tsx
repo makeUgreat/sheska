@@ -42,9 +42,14 @@ export interface TerminalProps {
   banner?: ReactNode;
   /** 이 영역 안에서 스크롤한다. 높이는 부모가 정한다. */
   className?: string;
+  /** 입력 칸이 비었을 때 커서 뒤에 흐리게 보이는 명령. 입력 값이 되지는 않는다. */
+  suggestion?: string;
 }
 
-export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Terminal({ commands, prompt, banner, className = '' }, ref) {
+export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Terminal(
+  { commands, prompt, banner, className = '', suggestion },
+  ref,
+) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -358,7 +363,13 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
             className={`w-full bg-transparent caret-transparent outline-none ${asking?.secret ? 'text-on-surface-muted' : 'text-white'}`}
           />
           {mode.kind !== 'running' && (
-            <BlockCursor text={asking?.secret ? '•'.repeat(value.length) : value} caret={caret} scrollLeft={scrollLeft} focused={focused} />
+            <BlockCursor
+              text={asking?.secret ? '•'.repeat(value.length) : value}
+              caret={caret}
+              scrollLeft={scrollLeft}
+              focused={focused}
+              suggestion={mode.kind === 'idle' && value === '' ? suggestion : undefined}
+            />
           )}
         </span>
         {asking?.username && <input type="text" name="username" autoComplete="username" value={asking.username} readOnly hidden />}
@@ -376,7 +387,19 @@ export const Terminal = forwardRef<TerminalHandle, TerminalProps>(function Termi
  * 입력 칸 위에 같은 글자를 투명하게 깔아 커서 위치를 맞춘다.
  * 블록은 글자 한 칸 폭(0.6em)이고 높이는 글자 크기(1em)라 줄 높이보다 작다. 커서 아래 글자는 반전색으로 보인다.
  */
-function BlockCursor({ text, caret, scrollLeft, focused }: { text: string; caret: number; scrollLeft: number; focused: boolean }) {
+function BlockCursor({
+  text,
+  caret,
+  scrollLeft,
+  focused,
+  suggestion,
+}: {
+  text: string;
+  caret: number;
+  scrollLeft: number;
+  focused: boolean;
+  suggestion?: string;
+}) {
   return (
     <span aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre">
       <span className="inline-block" style={{ transform: `translateX(${-scrollLeft}px)` }}>
@@ -388,6 +411,7 @@ function BlockCursor({ text, caret, scrollLeft, focused }: { text: string; caret
         >
           {text[caret]}
         </span>
+        {suggestion && <span className="text-white/35">{suggestion}</span>}
       </span>
     </span>
   );
