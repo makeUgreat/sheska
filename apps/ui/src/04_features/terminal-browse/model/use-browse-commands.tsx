@@ -275,6 +275,10 @@ export function useBrowseCommands({
         io.print(<TerminalText tone="error">open: {target}: Permission denied</TerminalText>);
         return;
       }
+      if (page?.startsWith('https://')) {
+        window.open(page, '_blank', 'noopener,noreferrer');
+        return;
+      }
       if (page) {
         void navigate(page);
         return;

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn, within } from 'storybook/test';
+import { expect, fn, spyOn, within } from 'storybook/test';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HttpClientProvider, HttpError, type HttpClientType as HttpClient } from '@/shared/api';
@@ -123,6 +123,7 @@ function withPage(client: HttpClient, season: Season | null = null) {
             <Routes>
               <Route path="/" element={<Story />} />
               <Route path="/posts" element={<p>posts page</p>} />
+              <Route path="/about" element={<p>about page</p>} />
               <Route path="/posts/:id" element={<PostDetailStub />} />
             </Routes>
           </SeasonProvider>
@@ -433,6 +434,32 @@ export const GuestOpenSources: Story = {
     await typeCommand(context, 'guest@hash:~$', 'open sources');
 
     await expect(await canvas.findByText('open: sources: Permission denied')).toBeDefined();
+  },
+};
+
+export const OpenAbout: Story = {
+  name: 'open › about을 about 페이지로 연다',
+  tags: ['!dev'],
+  decorators: [withPage(buildMockHttpClient().client)],
+  play: async (context) => {
+    const { canvas } = context;
+
+    await typeCommand(context, 'guest@hash:~$', 'open about');
+
+    await expect(await canvas.findByText('about page')).toBeDefined();
+  },
+};
+
+export const OpenGitHub: Story = {
+  name: 'open › github를 새 탭의 GitHub 프로필로 연다',
+  tags: ['!dev'],
+  decorators: [withPage(buildMockHttpClient().client)],
+  play: async (context) => {
+    const windowOpen = spyOn(window, 'open').mockReturnValue(null);
+
+    await typeCommand(context, 'guest@hash:~$', 'open ~/github');
+
+    await expect(windowOpen).toHaveBeenCalledWith('https://github.com/makeUgreat', '_blank', 'noopener,noreferrer');
   },
 };
 
