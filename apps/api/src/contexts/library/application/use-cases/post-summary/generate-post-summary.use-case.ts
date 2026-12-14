@@ -1,36 +1,29 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { type CallContext } from '@core/call-context';
 import { InputTooLargeError } from '@core/errors';
-import { guardrails, LOGGER, type LoggerPort, type TextGenerationGuardrailsOutcome } from '@kernels/application';
+import { guardrails, LOGGER, type LoggerPort } from '@kernels/application';
 import { type PostQuery, type TextGenerator } from '@contexts/library/application/ports';
-import { PostSummary, type PostSummaryOutcome, type PostSummaryRepository, SourceFingerprint } from '@contexts/library/domain';
+import { PostSummary, type PostSummaryRepository, SourceFingerprint } from '@contexts/library/domain';
 import { POST_QUERY, POST_SUMMARY_PROMPT, POST_SUMMARY_REPOSITORY, POST_SUMMARY_TEXT_GENERATOR } from '@contexts/library/library.di-tokens';
-import {
-  type PostSummaryDraft,
-  MAX_SUMMARY_PERCENT,
-  type PostSummaryPrompt,
-  toPostSummaryRequest,
-  toPostSummarySentences,
-  toSentenceLimit,
-} from './generate-post-summary.prompt';
-import { HangulRatioGate } from './hangul-ratio.gate';
-import { LengthRatioGate } from './length-ratio.gate';
-import { NoMarkupGate } from './no-markup.gate';
-import { toProseLength } from './prose-length';
+import { type PostSummaryDraft, type PostSummaryPrompt, toPostSummaryDraft, toPostSummaryRequest } from './generate-post-summary.prompt';
+import { NonListCommaGate } from './non-list-comma.gate';
 import { SentenceCountGate } from './sentence-count.gate';
 
 export interface GeneratePostSummaryCommand {
   readonly postId: string;
 }
 
-export interface GeneratePostSummaryResult {
-  readonly outcome: PostSummaryOutcome['kind'] | 'skipped';
-}
+export type PostSummaryFailure =
+  { readonly reason: 'input_too_large' } | { readonly reason: 'rejected'; readonly gate: string; readonly explanation: string };
 
-type PostSummaryFailure =
-  | { readonly reason: 'input_too_large' }
-  | { readonly reason: 'no_prose' }
-  | { readonly reason: 'rejected'; readonly gate: string; readonly explanation: string };
+export type GeneratePostSummaryResult =
+  | { readonly kind: 'skipped'; readonly reason: 'post_missing' | 'up_to_date' | 'outdated' }
+  | { readonly kind: 'completed' }
+  | { readonly kind: 'failed'; readonly failure: PostSummaryFailure };
+
+type SummarizeOutcome =
+  | { readonly kind: 'completed'; readonly sentences: readonly string[]; readonly model: string }
+  | { readonly kind: 'failed'; readonly failure: PostSummaryFailure };
 
 @Injectable()
 export class GeneratePostSummaryUseCase {
@@ -40,7 +33,7 @@ export class GeneratePostSummaryUseCase {
     @Inject(POST_SUMMARY_REPOSITORY)
     private readonly summaries: PostSummaryRepository,
     @Inject(POST_SUMMARY_TEXT_GENERATOR)
-    private readonly generator: TextGenerator,
+    private readonly textGenerator: TextGenerator,
     @Inject(POST_SUMMARY_PROMPT)
     private readonly prompt: PostSummaryPrompt,
     @Inject(LOGGER)
@@ -51,18 +44,26 @@ export class GeneratePostSummaryUseCase {
     const { postId } = command;
 
     const post = await this.posts.find({ id: postId });
-    if (!post) return { outcome: 'skipped' };
+    if (!post) return { kind: 'skipped', reason: 'post_missing' };
 
-    const fingerprint = SourceFingerprint.ofBody(post.body);
+    const bodyFingerprint = SourceFingerprint.ofBody(post.body);
     const existing = await this.summaries.find({ postId });
-    if (existing?.isCompletedFor(fingerprint)) return { outcome: 'skipped' };
+    if (existing?.isCompletedFor(bodyFingerprint)) return { kind: 'skipped', reason: 'up_to_date' };
 
-    const summary = await this.summarize(postId, post.body, fingerprint, context);
-    if (await this.hasBecomeOutdatedWhileGenerating(postId, fingerprint)) return { outcome: 'skipped' };
+    const summarized = await this.summarize(post.body, context);
+    if (summarized.kind === 'failed') this.logger.warn('Post summary generation failed', { postId, ...summarized.failure });
+    if (await this.hasBecomeOutdatedWhileGenerating(postId, bodyFingerprint)) return { kind: 'skipped', reason: 'outdated' };
 
-    await this.summaries.upsert(summary);
+    if (summarized.kind === 'failed') {
+      await this.summaries.upsert(PostSummary.fail({ postId, fingerprint: bodyFingerprint, finishedAt: new Date() }));
 
-    return { outcome: summary.getProps().outcome.kind };
+      return summarized;
+    }
+
+    const { sentences, model } = summarized;
+    await this.summaries.upsert(PostSummary.complete({ postId, fingerprint: bodyFingerprint, sentences, model, finishedAt: new Date() }));
+
+    return { kind: 'completed' };
   }
 
   async handleFailure(command: GeneratePostSummaryCommand): Promise<void> {
@@ -71,46 +72,32 @@ export class GeneratePostSummaryUseCase {
     const post = await this.posts.find({ id: postId });
     if (!post) return;
 
-    const fingerprint = SourceFingerprint.ofBody(post.body);
+    const bodyFingerprint = SourceFingerprint.ofBody(post.body);
     const existing = await this.summaries.find({ postId });
-    if (existing?.isCompletedFor(fingerprint)) return;
+    if (existing?.isCompletedFor(bodyFingerprint)) return;
 
-    await this.summaries.upsert(PostSummary.fail({ postId, fingerprint, finishedAt: new Date() }));
+    await this.summaries.upsert(PostSummary.fail({ postId, fingerprint: bodyFingerprint, finishedAt: new Date() }));
   }
 
-  private async summarize(postId: string, body: string, fingerprint: SourceFingerprint, context: CallContext): Promise<PostSummary> {
-    if (toProseLength(body) === 0) return this.fail(postId, fingerprint, { reason: 'no_prose' });
-
-    const sentenceLimit = toSentenceLimit(body);
-
-    let outcome: TextGenerationGuardrailsOutcome<PostSummaryDraft>;
+  private async summarize(body: string, context: CallContext): Promise<SummarizeOutcome> {
     try {
-      outcome = await guardrails<PostSummaryDraft>({ maxRegenerations: 2 })
-        .check(new SentenceCountGate({ min: 1, max: sentenceLimit }), 'regenerate')
-        .check(new NoMarkupGate(), 'regenerate')
-        .check(new HangulRatioGate({ minPercent: 30 }), 'regenerate')
-        .check(new LengthRatioGate({ maxPercent: MAX_SUMMARY_PERCENT }), 'regenerate')
+      const outcome = await guardrails<PostSummaryDraft>({ maxRegenerations: 3 })
+        .check(new NonListCommaGate(), 'fix')
+        .check(new SentenceCountGate({ min: 3, max: 4 }), 'regenerate')
         .execute(async (rejected) => {
-          const result = await this.generator.generate(toPostSummaryRequest(body, this.prompt, sentenceLimit, rejected), context);
+          const result = await this.textGenerator.generate(toPostSummaryRequest(body, this.prompt, rejected), context);
 
-          return { ...result, body, sentences: toPostSummarySentences(result.text) };
+          return toPostSummaryDraft(result);
         });
+      if (outcome.kind === 'rejected') return { kind: 'failed', failure: { reason: 'rejected', ...outcome.failure } };
+
+      const { sentences, model } = outcome.output;
+      return { kind: 'completed', sentences, model };
     } catch (error: unknown) {
-      if (error instanceof InputTooLargeError) return this.fail(postId, fingerprint, { reason: 'input_too_large' });
+      if (error instanceof InputTooLargeError) return { kind: 'failed', failure: { reason: 'input_too_large' } };
 
       throw error;
     }
-
-    if (outcome.kind === 'rejected') return this.fail(postId, fingerprint, { reason: 'rejected', ...outcome.failure });
-
-    const { sentences, model } = outcome.output;
-    return PostSummary.complete({ postId, fingerprint, sentences, model, finishedAt: new Date() });
-  }
-
-  private fail(postId: string, fingerprint: SourceFingerprint, failure: PostSummaryFailure): PostSummary {
-    this.logger.warn('Post summary generation failed', { postId, ...failure });
-
-    return PostSummary.fail({ postId, fingerprint, finishedAt: new Date() });
   }
 
   private async hasBecomeOutdatedWhileGenerating(postId: string, fingerprint: SourceFingerprint): Promise<boolean> {

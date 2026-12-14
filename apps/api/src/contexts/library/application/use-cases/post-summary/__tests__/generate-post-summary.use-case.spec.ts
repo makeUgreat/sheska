@@ -11,24 +11,23 @@ const BODY = [
   '전송에 실패하면 다음 주기에 다시 보내므로 이벤트가 사라지지 않는다.',
 ].join('\n');
 const CONTEXT = callContext({ deadlineMs: 60_000, maxRetries: 0 });
-const PROMPT = { instructions: '<role>요약 도구</role>\n<sentence_limit>{{sentence_limit}}</sentence_limit>', maxOutputTokens: 1_024 };
+const PROMPT = { instructions: '<role>요약 도구</role>', maxOutputTokens: 1_024 };
+const SUMMARY = '이벤트를 트랜잭션과 함께 저장한다. relay가 이벤트를 브로커로 보낸다. 실패하면 다음 주기에 다시 보낸다.';
+const SUMMARY_SENTENCES = ['이벤트를 트랜잭션과 함께 저장한다.', 'relay가 이벤트를 브로커로 보낸다.', '실패하면 다음 주기에 다시 보낸다.'];
 
 describe('GeneratePostSummaryUseCase', () => {
   it('본문을 요약해 완료한 요약으로 저장한다', async () => {
     const { useCase, generator, summaries } = setup({
-      result: completedResult('<sentence>이벤트 유실을 막는 방법을 설명함</sentence>'),
+      result: completedResult(SUMMARY),
     });
 
     const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
 
-    expect(result).toEqual({ outcome: 'completed' });
-    expect(generator.generate).toHaveBeenCalledWith(
-      expect.objectContaining({ input: [{ role: 'user', content: `<post>\n${BODY}\n</post>` }] }),
-      CONTEXT,
-    );
+    expect(result).toEqual({ kind: 'completed' });
+    expect(generator.generate).toHaveBeenCalledWith(expect.objectContaining({ input: [{ role: 'user', content: BODY }] }), CONTEXT);
     expect(savedSummary(summaries).getProps()).toMatchObject({
       fingerprint: SourceFingerprint.ofBody(BODY),
-      outcome: { kind: 'completed', sentences: ['이벤트 유실을 막는 방법을 설명함'], model: 'claude-haiku-5-5' },
+      outcome: { kind: 'completed', sentences: SUMMARY_SENTENCES, model: 'claude-haiku-5-5' },
     });
   });
 
@@ -38,10 +37,7 @@ describe('GeneratePostSummaryUseCase', () => {
     await useCase.execute({ postId: 'post-1' }, CONTEXT);
 
     expect(generator.generate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        instructions: '<role>요약 도구</role>\n<sentence_limit>1</sentence_limit>',
-        maxOutputTokens: PROMPT.maxOutputTokens,
-      }),
+      expect.objectContaining({ instructions: PROMPT.instructions, maxOutputTokens: PROMPT.maxOutputTokens }),
       CONTEXT,
     );
   });
@@ -51,7 +47,7 @@ describe('GeneratePostSummaryUseCase', () => {
 
     const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
 
-    expect(result).toEqual({ outcome: 'skipped' });
+    expect(result).toEqual({ kind: 'skipped', reason: 'post_missing' });
     expect(generator.generate).not.toHaveBeenCalled();
     expect(summaries.upsert).not.toHaveBeenCalled();
   });
@@ -69,7 +65,7 @@ describe('GeneratePostSummaryUseCase', () => {
 
     const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
 
-    expect(result).toEqual({ outcome: 'skipped' });
+    expect(result).toEqual({ kind: 'skipped', reason: 'up_to_date' });
     expect(generator.generate).not.toHaveBeenCalled();
     expect(summaries.upsert).not.toHaveBeenCalled();
   });
@@ -77,19 +73,19 @@ describe('GeneratePostSummaryUseCase', () => {
   // nocap: library-summary-3
   it('같은 본문의 실패한 요약이 있으면 다시 생성한다', async () => {
     const existing = PostSummary.fail({ postId: 'post-1', fingerprint: SourceFingerprint.ofBody(BODY), finishedAt: new Date() });
-    const { useCase, summaries } = setup({ existing, result: completedResult('<sentence>다시 만든 요약임</sentence>') });
+    const { useCase, summaries } = setup({ existing, result: completedResult(SUMMARY) });
 
     const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
 
-    expect(result).toEqual({ outcome: 'completed' });
-    expect(savedSummary(summaries).getProps().outcome).toMatchObject({ kind: 'completed', sentences: ['다시 만든 요약임'] });
+    expect(result).toEqual({ kind: 'completed' });
+    expect(savedSummary(summaries).getProps().outcome).toMatchObject({ kind: 'completed', sentences: SUMMARY_SENTENCES });
   });
 
   // nocap: library-summary-5
   it.each([
     {
       name: '응답이 잘리면',
-      result: { text: '<sentence>잘린', model: 'claude-haiku-5-5', finishReason: 'truncated' } as const,
+      result: { text: '잘린', model: 'claude-haiku-5-5', finishReason: 'truncated' } as const,
       explanation: 'truncated',
     },
     {
@@ -102,7 +98,7 @@ describe('GeneratePostSummaryUseCase', () => {
 
     const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
 
-    expect(result).toEqual({ outcome: 'failed' });
+    expect(result).toEqual({ kind: 'failed', failure: { reason: 'rejected', gate: 'completed', explanation } });
     expect(savedSummary(summaries).getProps().outcome).toEqual({ kind: 'failed' });
     expect(logger.warn).toHaveBeenCalledWith('Post summary generation failed', {
       postId: 'post-1',
@@ -114,101 +110,57 @@ describe('GeneratePostSummaryUseCase', () => {
   });
 
   // nocap: library-summary-7
-  it.each([
-    { name: '꺼낼 문장이 없으면', text: '요약할 수 없음', explanation: '0문장 (1문장이어야 함)' },
-    {
-      name: '문장이 너무 많으면',
-      text: '<sentence>하나임</sentence><sentence>둘임</sentence><sentence>셋임</sentence><sentence>넷임</sentence><sentence>다섯임</sentence><sentence>여섯임</sentence>',
-      explanation: '6문장 (1문장이어야 함)',
-    },
-  ])('$name 두 번 더 생성해 보고 모두 걸리면 실패한 요약으로 저장한다', async ({ text, explanation }) => {
-    const { useCase, generator, summaries, logger } = setup({ result: completedResult(text) });
+  it('요약이 3~4문장이 아니면 어긴 규칙을 알려 주고 다시 만든다', async () => {
+    const { useCase, generator, summaries } = setup({ result: completedResult(SUMMARY) });
+    generator.generate.mockResolvedValueOnce(completedResult('한 문장이다. 두 문장이다.'));
 
     const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
 
-    expect(result).toEqual({ outcome: 'failed' });
+    expect(result).toEqual({ kind: 'completed' });
+    expect(generator.generate).toHaveBeenCalledTimes(2);
+    expect(generator.generate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        input: expect.arrayContaining([
+          { role: 'user', content: expect.stringContaining('<violation>2문장 (3~4문장이어야 함)</violation>') as string },
+        ]) as unknown,
+      }),
+      CONTEXT,
+    );
+    expect(savedSummary(summaries).getProps().outcome).toMatchObject({ kind: 'completed', sentences: SUMMARY_SENTENCES });
+  });
+
+  // nocap: library-summary-7
+  it('3번 다시 만들어도 3~4문장이 아니면 실패한 요약으로 저장한다', async () => {
+    const { useCase, generator, summaries, logger } = setup({ result: completedResult('한 문장이다. 두 문장이다.') });
+
+    const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
+
+    expect(result).toEqual({
+      kind: 'failed',
+      failure: { reason: 'rejected', gate: 'sentence-count', explanation: '2문장 (3~4문장이어야 함)' },
+    });
+    expect(generator.generate).toHaveBeenCalledTimes(4);
     expect(savedSummary(summaries).getProps().outcome).toEqual({ kind: 'failed' });
     expect(logger.warn).toHaveBeenCalledWith('Post summary generation failed', {
       postId: 'post-1',
       reason: 'rejected',
       gate: 'sentence-count',
-      explanation,
+      explanation: '2문장 (3~4문장이어야 함)',
     });
-    expect(generator.generate).toHaveBeenCalledTimes(3);
   });
 
-  // nocap: library-summary-7
-  it('요약이 본문에 비해 너무 길면 다시 생성해 보고 모두 걸리면 실패한 요약으로 저장한다', async () => {
-    const { useCase, generator, logger } = setup({ result: completedResult(`<sentence>${'요약'.repeat(30)}</sentence>`) });
-
-    const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
-
-    expect(result).toEqual({ outcome: 'failed' });
-    expect(logger.warn).toHaveBeenCalledWith('Post summary generation failed', expect.objectContaining({ gate: 'length-ratio' }));
-    expect(generator.generate).toHaveBeenCalledTimes(3);
-  });
-
-  it.each([
-    { name: '짧은 본문', body: BODY, limit: 1 },
-    { name: '긴 본문', body: `# 긴 글\n${'가'.repeat(2_000)}`, limit: 5 },
-  ])('$name이면 본문 길이로 계산한 최대 문장 수를 지침에 넣는다', async ({ body, limit }) => {
-    const { useCase, generator } = setup({
-      posts: [postResult(body), postResult(body)],
-      prompt: { instructions: '<sentence_limit>{{sentence_limit}}</sentence_limit>', maxOutputTokens: 1_024 },
+  // nocap: library-summary-8
+  it('나열이 아닌 쉼표를 지운 문장을 저장한다', async () => {
+    const { useCase, summaries } = setup({
+      result: completedResult('캐시를 도입하고, 부하를 줄였다. 트래픽, 지연, 에러를 본다. 현재 규모에서는 충분하다.'),
     });
 
     await useCase.execute({ postId: 'post-1' }, CONTEXT);
 
-    expect(generator.generate).toHaveBeenCalledWith(
-      expect.objectContaining({ instructions: `<sentence_limit>${limit}</sentence_limit>` }),
-      CONTEXT,
-    );
-  });
-
-  it('다시 생성할 때 앞선 답과 거절 사유를 대화로 이어 보낸다', async () => {
-    const { useCase, generator } = setup();
-    generator.generate
-      .mockResolvedValueOnce(completedResult('요약할 수 없음'))
-      .mockResolvedValueOnce(completedResult('<sentence>다시 만든 요약임</sentence>'));
-
-    await useCase.execute({ postId: 'post-1' }, CONTEXT);
-
-    expect(generator.generate).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        input: [
-          { role: 'user', content: `<post>\n${BODY}\n</post>` },
-          { role: 'assistant', content: '요약할 수 없음' },
-          { role: 'user', content: expect.stringContaining('<violation>0문장 (1문장이어야 함)</violation>') as string },
-        ],
-      }),
-      CONTEXT,
-    );
-  });
-
-  it('다시 생성한 요약이 게이트를 통과하면 완료한 요약으로 저장한다', async () => {
-    const { useCase, generator, summaries } = setup();
-    generator.generate
-      .mockResolvedValueOnce(completedResult('요약할 수 없음'))
-      .mockResolvedValueOnce(completedResult('<sentence>다시 만든 요약임</sentence>'));
-
-    const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
-
-    expect(result).toEqual({ outcome: 'completed' });
-    expect(savedSummary(summaries).getProps().outcome).toMatchObject({ kind: 'completed', sentences: ['다시 만든 요약임'] });
-    expect(generator.generate).toHaveBeenCalledTimes(2);
-  });
-
-  // nocap: library-summary-5
-  it('본문에 요약할 산문이 없으면 모델을 부르지 않고 실패한 요약으로 저장한다', async () => {
-    const body = '```ts\nconst a = 1;\n```';
-    const { useCase, generator, summaries, logger } = setup({ posts: [postResult(body), postResult(body)] });
-
-    const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
-
-    expect(result).toEqual({ outcome: 'failed' });
-    expect(savedSummary(summaries).getProps().outcome).toEqual({ kind: 'failed' });
-    expect(logger.warn).toHaveBeenCalledWith('Post summary generation failed', { postId: 'post-1', reason: 'no_prose' });
-    expect(generator.generate).not.toHaveBeenCalled();
+    expect(savedSummary(summaries).getProps().outcome).toMatchObject({
+      kind: 'completed',
+      sentences: ['캐시를 도입하고 부하를 줄였다.', '트래픽, 지연, 에러를 본다.', '현재 규모에서는 충분하다.'],
+    });
   });
 
   // nocap: library-summary-5
@@ -219,7 +171,7 @@ describe('GeneratePostSummaryUseCase', () => {
 
     const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
 
-    expect(result).toEqual({ outcome: 'failed' });
+    expect(result).toEqual({ kind: 'failed', failure: { reason: 'input_too_large' } });
     expect(savedSummary(summaries).getProps().outcome).toEqual({ kind: 'failed' });
     expect(logger.warn).toHaveBeenCalledWith('Post summary generation failed', { postId: 'post-1', reason: 'input_too_large' });
   });
@@ -241,7 +193,7 @@ describe('GeneratePostSummaryUseCase', () => {
 
     const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
 
-    expect(result).toEqual({ outcome: 'skipped' });
+    expect(result).toEqual({ kind: 'skipped', reason: 'outdated' });
     expect(summaries.upsert).not.toHaveBeenCalled();
   });
 });
@@ -303,7 +255,7 @@ function setup(
   const generator = {
     generate: options.error
       ? vi.fn().mockRejectedValue(options.error)
-      : vi.fn().mockResolvedValue(options.result ?? completedResult('<sentence>요약 문장임</sentence>')),
+      : vi.fn().mockResolvedValue(options.result ?? completedResult(SUMMARY)),
   };
   const logger = { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() };
   const useCase = new GeneratePostSummaryUseCase(posts as never, summaries, generator, options.prompt ?? PROMPT, logger);

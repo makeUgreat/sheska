@@ -220,7 +220,7 @@ export class LibraryModule {
         },
         {
           provide: POST_SUMMARY_TEXT_GENERATOR,
-          useFactory: (config: AnthropicConfig) => new TextAnthropicGenerator(config, { model: 'claude-haiku-5-5', effort: 'low' }),
+          useFactory: (config: AnthropicConfig) => new TextAnthropicGenerator(config, { model: 'claude-haiku-5-5', effort: 'medium' }),
           inject: [anthropicConfig.KEY],
         },
       ],
