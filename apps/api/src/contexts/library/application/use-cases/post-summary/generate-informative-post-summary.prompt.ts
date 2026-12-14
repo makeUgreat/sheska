@@ -1,7 +1,7 @@
 import { type GuardrailsRejection } from '@kernels/application';
 import { type TextGenerationMessage, type TextGenerationRequest, type TextGenerationResult } from '@contexts/library/application/ports';
 
-export interface PostSummaryDraft extends TextGenerationResult {
+export interface InformativePostSummaryDraft extends TextGenerationResult {
   readonly sentences: readonly string[];
 }
 
@@ -12,7 +12,7 @@ export interface PostSummaryPrompt {
 
 const SENTENCE_BOUNDARY = /(?<=다\.)\s+/;
 
-const DEFAULT_POST_SUMMARY_INSTRUCTIONS = `다음 글을 3문장으로 요약해 줘. 3문장에 담기 어려울 때만 4문장으로 쓴다. 문장을 줄여도 결론의 교훈과 남은 과제는 빼지 않는다.
+const DEFAULT_INFORMATIVE_POST_SUMMARY_INSTRUCTIONS = `다음 글을 3문장으로 요약해 줘. 3문장에 담기 어려울 때만 4문장으로 쓴다. 문장을 줄여도 결론의 교훈과 남은 과제는 빼지 않는다.
 - 요약을 읽는 사람은 본문을 읽기 전에 이 요약만으로 글이 무엇을 거쳐 어디에 이르는지 파악하려 한다.
 - 글 종류에 맞는 전개 틀의 역할 순서로 쓰고, 마지막 문장에 결론을 둔다. 문제 해결 글은 문제 → 시도 → 해결, 설계 글은 요구사항 → 선택지 비교 → 결정, 개념 설명 글은 핵심 질문 → 관점과 방법 → 글쓴이의 핵심 주장, 회고 글은 처음 전제나 목표 → 시행착오와 실패 이유 → 바뀐 결정이나 배운 것.
 - 같은 역할의 내용은 한 문장에 모으고, 다른 역할을 한 문장에 섞지 않는다. 원문 단계가 많으면 묶어서 추상화하고 문장 수를 늘리지 않는다.
@@ -27,15 +27,15 @@ const DEFAULT_POST_SUMMARY_INSTRUCTIONS = `다음 글을 3문장으로 요약해
 - 절과 절 사이에 쉼표를 쓰지 않는다. 나열에는 쉼표를 써도 된다.
 - 글의 형식을 설명하지 말고 내용을 바로 쓴다. 예: "이 글은 ~을 다룬다", "~로 시작한다", "~라고 결론 내린다", "~로 마무리된다".`;
 
-export const DEFAULT_POST_SUMMARY_PROMPT: PostSummaryPrompt = {
-  instructions: DEFAULT_POST_SUMMARY_INSTRUCTIONS,
+export const DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT: PostSummaryPrompt = {
+  instructions: DEFAULT_INFORMATIVE_POST_SUMMARY_INSTRUCTIONS,
   maxOutputTokens: 8_192,
 };
 
-export function toPostSummaryRequest(
+export function toInformativePostSummaryRequest(
   body: string,
   prompt: PostSummaryPrompt,
-  rejected: readonly GuardrailsRejection<PostSummaryDraft>[],
+  rejected: readonly GuardrailsRejection<InformativePostSummaryDraft>[],
 ): TextGenerationRequest {
   return {
     instructions: prompt.instructions,
@@ -43,7 +43,7 @@ export function toPostSummaryRequest(
     maxOutputTokens: prompt.maxOutputTokens,
   };
 
-  function toRejectionFeedback({ output, failure }: GuardrailsRejection<PostSummaryDraft>): TextGenerationMessage[] {
+  function toRejectionFeedback({ output, failure }: GuardrailsRejection<InformativePostSummaryDraft>): TextGenerationMessage[] {
     const feedback: TextGenerationMessage = {
       role: 'user',
       content: `<violation>${failure.explanation}</violation>\n앞의 요약은 지침을 어겼다. 처음부터 다시 써라.`,
@@ -61,6 +61,6 @@ export function toPostSummarySentences(text: string): string[] {
     .filter((sentence) => sentence.length > 0);
 }
 
-export function toPostSummaryDraft(result: TextGenerationResult): PostSummaryDraft {
+export function toInformativePostSummaryDraft(result: TextGenerationResult): InformativePostSummaryDraft {
   return { ...result, sentences: toPostSummarySentences(result.text) };
 }

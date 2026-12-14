@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type Job } from 'bullmq';
 import { type GenerateIndicativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-indicative-post-summary.use-case';
-import { type GeneratePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.use-case';
+import { type GenerateInformativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-informative-post-summary.use-case';
 import { type GeneratePostSummaryJobInput } from '../dto/generate-post-summary.job-input.dto';
 import { PostSummaryBullMqConsumer } from '../post-summary.bullmq.consumer';
 
@@ -97,7 +97,7 @@ function setup() {
   const logger = { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() };
   const indicative = { execute: vi.fn().mockResolvedValue({ kind: 'completed' }), handleFailure: vi.fn().mockResolvedValue(undefined) };
   const consumer = new PostSummaryBullMqConsumer(
-    { execute, handleFailure } as unknown as GeneratePostSummaryUseCase,
+    { execute, handleFailure } as unknown as GenerateInformativePostSummaryUseCase,
     indicative as unknown as GenerateIndicativePostSummaryUseCase,
     logger,
   );

@@ -6,7 +6,7 @@ import { type Queue } from 'bullmq';
 import { LOGGER } from '@kernels/application';
 import { POST_SUMMARY_QUEUE } from '@contexts/library/application/ports';
 import { GenerateIndicativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-indicative-post-summary.use-case';
-import { GeneratePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.use-case';
+import { GenerateInformativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-informative-post-summary.use-case';
 import { PostSummaryBullMqConsumer } from '@contexts/library/presentation/queue/bullmq/post-summary.bullmq.consumer';
 import { REDIS_TEST_URL } from '../support/redis.connection';
 
@@ -26,7 +26,7 @@ describe('PostSummaryBullMqConsumer', () => {
       imports: [BullModule.forRoot({ connection: REDIS_CONNECTION }), BullModule.registerQueue({ name: POST_SUMMARY_QUEUE })],
       providers: [
         PostSummaryBullMqConsumer,
-        { provide: GeneratePostSummaryUseCase, useValue: { execute, handleFailure } },
+        { provide: GenerateInformativePostSummaryUseCase, useValue: { execute, handleFailure } },
         { provide: GenerateIndicativePostSummaryUseCase, useValue: { execute: vi.fn(), handleFailure: vi.fn() } },
         { provide: LOGGER, useValue: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() } },
       ],

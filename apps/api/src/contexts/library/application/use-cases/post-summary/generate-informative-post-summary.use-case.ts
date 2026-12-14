@@ -4,29 +4,39 @@ import { InputTooLargeError } from '@core/errors';
 import { guardrails, LOGGER, type LoggerPort } from '@kernels/application';
 import { type PostQuery, type TextGenerator } from '@contexts/library/application/ports';
 import { PostSummary, type PostSummaryRepository, SourceFingerprint } from '@contexts/library/domain';
-import { POST_QUERY, POST_SUMMARY_PROMPT, POST_SUMMARY_REPOSITORY, POST_SUMMARY_TEXT_GENERATOR } from '@contexts/library/library.di-tokens';
-import { type PostSummaryDraft, type PostSummaryPrompt, toPostSummaryDraft, toPostSummaryRequest } from './generate-post-summary.prompt';
+import {
+  POST_QUERY,
+  INFORMATIVE_POST_SUMMARY_PROMPT,
+  POST_SUMMARY_REPOSITORY,
+  POST_SUMMARY_TEXT_GENERATOR,
+} from '@contexts/library/library.di-tokens';
+import {
+  type InformativePostSummaryDraft,
+  type PostSummaryPrompt,
+  toInformativePostSummaryDraft,
+  toInformativePostSummaryRequest,
+} from './generate-informative-post-summary.prompt';
 import { NonListCommaGate } from './non-list-comma.gate';
 import { SentenceCountGate } from './sentence-count.gate';
 
-export interface GeneratePostSummaryCommand {
+export interface GenerateInformativePostSummaryCommand {
   readonly postId: string;
 }
 
-export type PostSummaryFailure =
+export type InformativePostSummaryFailure =
   { readonly reason: 'input_too_large' } | { readonly reason: 'rejected'; readonly gate: string; readonly explanation: string };
 
-export type GeneratePostSummaryResult =
+export type GenerateInformativePostSummaryResult =
   | { readonly kind: 'skipped'; readonly reason: 'post_missing' | 'up_to_date' | 'outdated' }
   | { readonly kind: 'completed' }
-  | { readonly kind: 'failed'; readonly failure: PostSummaryFailure };
+  | { readonly kind: 'failed'; readonly failure: InformativePostSummaryFailure };
 
 type SummarizeOutcome =
   | { readonly kind: 'completed'; readonly sentences: readonly string[]; readonly model: string }
-  | { readonly kind: 'failed'; readonly failure: PostSummaryFailure };
+  | { readonly kind: 'failed'; readonly failure: InformativePostSummaryFailure };
 
 @Injectable()
-export class GeneratePostSummaryUseCase {
+export class GenerateInformativePostSummaryUseCase {
   constructor(
     @Inject(POST_QUERY)
     private readonly posts: PostQuery,
@@ -34,13 +44,13 @@ export class GeneratePostSummaryUseCase {
     private readonly summaries: PostSummaryRepository,
     @Inject(POST_SUMMARY_TEXT_GENERATOR)
     private readonly textGenerator: TextGenerator,
-    @Inject(POST_SUMMARY_PROMPT)
+    @Inject(INFORMATIVE_POST_SUMMARY_PROMPT)
     private readonly prompt: PostSummaryPrompt,
     @Inject(LOGGER)
     private readonly logger: LoggerPort,
   ) {}
 
-  async execute(command: GeneratePostSummaryCommand, context: CallContext): Promise<GeneratePostSummaryResult> {
+  async execute(command: GenerateInformativePostSummaryCommand, context: CallContext): Promise<GenerateInformativePostSummaryResult> {
     const { postId } = command;
 
     const post = await this.posts.find({ id: postId });
@@ -68,7 +78,7 @@ export class GeneratePostSummaryUseCase {
     return { kind: 'completed' };
   }
 
-  async handleFailure(command: GeneratePostSummaryCommand): Promise<void> {
+  async handleFailure(command: GenerateInformativePostSummaryCommand): Promise<void> {
     const { postId } = command;
 
     const post = await this.posts.find({ id: postId });
@@ -83,13 +93,13 @@ export class GeneratePostSummaryUseCase {
 
   private async summarize(body: string, context: CallContext): Promise<SummarizeOutcome> {
     try {
-      const outcome = await guardrails<PostSummaryDraft>({ maxRegenerations: 3 })
+      const outcome = await guardrails<InformativePostSummaryDraft>({ maxRegenerations: 3 })
         .check(new NonListCommaGate(), 'fix')
         .check(new SentenceCountGate({ min: 3, max: 4 }), 'regenerate')
         .execute(async (rejected) => {
-          const result = await this.textGenerator.generate(toPostSummaryRequest(body, this.prompt, rejected), context);
+          const result = await this.textGenerator.generate(toInformativePostSummaryRequest(body, this.prompt, rejected), context);
 
-          return toPostSummaryDraft(result);
+          return toInformativePostSummaryDraft(result);
         });
       if (outcome.kind === 'rejected') return { kind: 'failed', failure: { reason: 'rejected', ...outcome.failure } };
 

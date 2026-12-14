@@ -5,14 +5,14 @@ import { callContext } from '@core/call-context';
 import { LOGGER, type LoggerPort } from '@kernels/application';
 import { POST_SUMMARY_QUEUE } from '@contexts/library/application/ports';
 import { GenerateIndicativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-indicative-post-summary.use-case';
-import { GeneratePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.use-case';
+import { GenerateInformativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-informative-post-summary.use-case';
 import { generatePostSummaryJobInputSchema, type GeneratePostSummaryJobInput } from './dto/generate-post-summary.job-input.dto';
 
 @Processor(POST_SUMMARY_QUEUE)
 @Injectable()
 export class PostSummaryBullMqConsumer extends WorkerHost {
   constructor(
-    private readonly generatePostSummary: GeneratePostSummaryUseCase,
+    private readonly generateInformativePostSummary: GenerateInformativePostSummaryUseCase,
     private readonly generateIndicativePostSummary: GenerateIndicativePostSummaryUseCase,
     @Inject(LOGGER)
     private readonly logger: LoggerPort,
@@ -26,7 +26,7 @@ export class PostSummaryBullMqConsumer extends WorkerHost {
 
     switch (input.kind) {
       case 'informative':
-        await this.generatePostSummary.execute({ postId: input.postId }, context);
+        await this.generateInformativePostSummary.execute({ postId: input.postId }, context);
         return;
       case 'indicative':
         await this.generateIndicativePostSummary.execute({ postId: input.postId }, context);
@@ -62,7 +62,7 @@ export class PostSummaryBullMqConsumer extends WorkerHost {
   private async handleFailure({ postId, kind }: GeneratePostSummaryJobInput): Promise<void> {
     switch (kind) {
       case 'informative':
-        await this.generatePostSummary.handleFailure({ postId });
+        await this.generateInformativePostSummary.handleFailure({ postId });
         return;
       case 'indicative':
         await this.generateIndicativePostSummary.handleFailure({ postId });

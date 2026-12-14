@@ -42,8 +42,8 @@ import { PostSummaryOutboxMessageConsumer } from '@contexts/library/presentation
 import { RequestPostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/request-post-summary.use-case';
 import { PostSummaryJobBullMqDispatcher } from '@contexts/library/infrastructure/queue/bullmq/post-summary-job.bullmq.dispatcher';
 import { PostSummaryPgDrizzleRepository } from '@contexts/library/infrastructure/persistence/postgres-drizzle/post-summary.pg-drizzle.repository';
-import { GeneratePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.use-case';
-import { DEFAULT_POST_SUMMARY_PROMPT } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.prompt';
+import { GenerateInformativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-informative-post-summary.use-case';
+import { DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT } from '@contexts/library/application/use-cases/post-summary/generate-informative-post-summary.prompt';
 import { GenerateIndicativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-indicative-post-summary.use-case';
 import { DEFAULT_INDICATIVE_POST_SUMMARY_PROMPT } from '@contexts/library/application/use-cases/post-summary/generate-indicative-post-summary.prompt';
 import { PostSummaryBullMqConsumer } from '@contexts/library/presentation/queue/bullmq/post-summary.bullmq.consumer';
@@ -78,7 +78,7 @@ import {
   POST_SUMMARY_JOB_DISPATCHER,
   POST_SUMMARY_REPOSITORY,
   POST_SUMMARY_TEXT_GENERATOR,
-  POST_SUMMARY_PROMPT,
+  INFORMATIVE_POST_SUMMARY_PROMPT,
   INDICATIVE_POST_SUMMARY_PROMPT,
   SEARCH_QUERY_EMBEDDER,
   ATTACHMENT_IMAGE_CODEC,
@@ -220,12 +220,12 @@ export class LibraryModule {
           provide: POST_SUMMARY_JOB_DISPATCHER,
           useClass: PostSummaryJobBullMqDispatcher,
         },
-        GeneratePostSummaryUseCase,
+        GenerateInformativePostSummaryUseCase,
         GenerateIndicativePostSummaryUseCase,
         PostSummaryBullMqConsumer,
         {
-          provide: POST_SUMMARY_PROMPT,
-          useValue: DEFAULT_POST_SUMMARY_PROMPT,
+          provide: INFORMATIVE_POST_SUMMARY_PROMPT,
+          useValue: DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT,
         },
         {
           provide: INDICATIVE_POST_SUMMARY_PROMPT,

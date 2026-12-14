@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { type GuardrailsRejection } from '@kernels/application';
 import {
-  DEFAULT_POST_SUMMARY_PROMPT,
-  type PostSummaryDraft,
-  toPostSummaryRequest,
+  DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT,
+  type InformativePostSummaryDraft,
+  toInformativePostSummaryRequest,
   toPostSummarySentences,
-} from '../generate-post-summary.prompt';
+} from '../generate-informative-post-summary.prompt';
 
-describe('toPostSummaryRequest', () => {
+describe('toInformativePostSummaryRequest', () => {
   it('본문을 그대로 user 메시지 하나로 보낸다', () => {
-    const request = toPostSummaryRequest('# 제목\n본문', DEFAULT_POST_SUMMARY_PROMPT, []);
+    const request = toInformativePostSummaryRequest('# 제목\n본문', DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT, []);
 
     expect(request.input).toEqual([{ role: 'user', content: '# 제목\n본문' }]);
   });
 
   it('받은 프롬프트의 지침과 출력 토큰 상한을 그대로 쓴다', () => {
-    const request = toPostSummaryRequest('본문', { instructions: '<role>다른 지침</role>', maxOutputTokens: 512 }, []);
+    const request = toInformativePostSummaryRequest('본문', { instructions: '<role>다른 지침</role>', maxOutputTokens: 512 }, []);
 
     expect(request).toMatchObject({ instructions: '<role>다른 지침</role>', maxOutputTokens: 512 });
   });
@@ -26,7 +26,7 @@ describe('toPostSummaryRequest', () => {
       rejection('**굵다**.', 'no-markup', '1번 문장: bold'),
     ];
 
-    const request = toPostSummaryRequest('본문', DEFAULT_POST_SUMMARY_PROMPT, rejected);
+    const request = toInformativePostSummaryRequest('본문', DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT, rejected);
 
     expect(request.input).toEqual([
       { role: 'user', content: '본문' },
@@ -38,7 +38,9 @@ describe('toPostSummaryRequest', () => {
   });
 
   it('거절된 답이 비어 있으면 그 답은 빼고 거절 사유만 이어 붙인다', () => {
-    const request = toPostSummaryRequest('본문', DEFAULT_POST_SUMMARY_PROMPT, [rejection('  ', 'sentence-count', '0문장')]);
+    const request = toInformativePostSummaryRequest('본문', DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT, [
+      rejection('  ', 'sentence-count', '0문장'),
+    ]);
 
     expect(request.input).toEqual([
       { role: 'user', content: '본문' },
@@ -85,7 +87,7 @@ describe('toPostSummarySentences', () => {
   });
 });
 
-function rejection(text: string, gate: string, explanation: string): GuardrailsRejection<PostSummaryDraft> {
+function rejection(text: string, gate: string, explanation: string): GuardrailsRejection<InformativePostSummaryDraft> {
   return {
     output: { text, model: 'claude-haiku-5-5', finishReason: 'completed', sentences: [] },
     failure: { gate, explanation },

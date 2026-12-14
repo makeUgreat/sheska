@@ -1,5 +1,5 @@
 import { type TextGenerationRequest } from '@contexts/library/application/ports';
-import { type PostSummaryPrompt } from './generate-post-summary.prompt';
+import { type PostSummaryPrompt } from './generate-informative-post-summary.prompt';
 
 const DEFAULT_INDICATIVE_POST_SUMMARY_INSTRUCTIONS = `다음 글이 무엇에 관한 글인지 한 문장으로 써 줘.
 - 읽는 사람은 글 목록에서 이 문장만 보고 글을 열지 고른다.
