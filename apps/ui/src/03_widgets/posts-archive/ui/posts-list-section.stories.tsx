@@ -16,11 +16,7 @@ const samplePosts: PostSummary[] = [
     viewCount: 342,
     summary: {
       status: 'ready',
-      lines: [
-        'Storybook을 UI 상태 확인 도구로 들였다.',
-        '상태마다 fixture를 두어 리뷰 화면으로 쓴다.',
-        '동작 검증은 통합 테스트에 남겼다.',
-      ],
+      lines: ['Storybook을 UI 상태 확인 도구로 들인 과정을 다룬다.'],
     },
     series: { name: 'Sheska UI 구조', position: 3, total: 4 },
     project: 'sheska',
@@ -142,7 +138,7 @@ export const SubtitleUnderTitle: Story = {
 
     const title = within(subtitled).getByText('Introducing Storybook to the Sheska UI');
     const subtitle = within(subtitled).getByText('상태마다 화면을 남겨 리뷰하기');
-    const summary = within(subtitled).getByText('Storybook을 UI 상태 확인 도구로 들였다.');
+    const summary = within(subtitled).getByText('Storybook을 UI 상태 확인 도구로 들인 과정을 다룬다.');
     await expect(subtitle).toBeVisible();
     await expect(title.compareDocumentPosition(subtitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await expect(subtitle.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
