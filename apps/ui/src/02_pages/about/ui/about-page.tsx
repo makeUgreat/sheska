@@ -77,9 +77,7 @@ function ProfileHeader({ profile, action }: { profile: Profile; action: ReactNod
     <header className="min-w-0 wrap-anywhere">
       <div className="flex items-start justify-between gap-3">
         <h1 className="flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-1">
-          <span className="relative min-w-0 text-headline-lg font-medium tracking-[-0.03em] before:absolute before:top-[15px] before:-left-4 before:h-[34px] before:w-[3px] before:bg-accent lg:before:-left-[26px]">
-            {profile.name}
-          </span>{' '}
+          <span className="min-w-0 text-headline-lg font-medium tracking-[-0.03em]">{profile.name}</span>{' '}
           <span className="min-w-0 font-mono text-[15px] font-normal text-text-muted">{profile.englishName}</span>
         </h1>
         {action && <span className="mt-3">{action}</span>}
