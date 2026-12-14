@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { type CallContext } from '@core/call-context';
 import { InputTooLargeError } from '@core/errors';
-import { LOGGER, type LoggerPort } from '@kernels/application';
+import { guardrails, LOGGER, type LoggerPort } from '@kernels/application';
 import { type PostQuery, type TextGenerator } from '@contexts/library/application/ports';
 import { PostSummary, type PostSummaryRepository, SourceFingerprint } from '@contexts/library/domain';
 import {
@@ -11,22 +11,24 @@ import {
   POST_SUMMARY_TEXT_GENERATOR,
 } from '@contexts/library/library.di-tokens';
 import { toIndicativePostSummaryRequest } from './generate-indicative-post-summary.prompt';
-import { type PostSummaryPrompt, toPostSummarySentences } from './post-summary.prompt';
+import { type PostSummaryDraft, type PostSummaryPrompt, toPostSummaryDraft } from './post-summary.prompt';
+import { NonListCommaGate } from './non-list-comma.gate';
 
 export interface GenerateIndicativePostSummaryCommand {
   readonly postId: string;
 }
 
-type IndicativePostSummaryFailureReason = 'input_too_large' | 'truncated' | 'refused' | 'empty_output';
+export type IndicativePostSummaryFailure =
+  { readonly reason: 'input_too_large' } | { readonly reason: 'rejected'; readonly gate: string; readonly explanation: string };
 
 export type GenerateIndicativePostSummaryResult =
   | { readonly kind: 'skipped'; readonly reason: 'post_missing' | 'up_to_date' | 'outdated' }
   | { readonly kind: 'completed' }
-  | { readonly kind: 'failed'; readonly reason: IndicativePostSummaryFailureReason };
+  | { readonly kind: 'failed'; readonly failure: IndicativePostSummaryFailure };
 
 type SummarizeOutcome =
   | { readonly kind: 'completed'; readonly sentences: readonly string[]; readonly model: string }
-  | { readonly kind: 'failed'; readonly reason: IndicativePostSummaryFailureReason };
+  | { readonly kind: 'failed'; readonly failure: IndicativePostSummaryFailure };
 
 @Injectable()
 export class GenerateIndicativePostSummaryUseCase {
@@ -54,7 +56,7 @@ export class GenerateIndicativePostSummaryUseCase {
     if (existing?.isCompletedFor(bodyFingerprint)) return { kind: 'skipped', reason: 'up_to_date' };
 
     const summarized = await this.summarize(post.body, context);
-    if (summarized.kind === 'failed') this.logger.warn('Indicative post summary generation failed', { postId, reason: summarized.reason });
+    if (summarized.kind === 'failed') this.logger.warn('Indicative post summary generation failed', { postId, ...summarized.failure });
     if (await this.hasBecomeOutdatedWhileGenerating(postId, bodyFingerprint)) return { kind: 'skipped', reason: 'outdated' };
 
     if (summarized.kind === 'failed') {
@@ -86,15 +88,19 @@ export class GenerateIndicativePostSummaryUseCase {
 
   private async summarize(body: string, context: CallContext): Promise<SummarizeOutcome> {
     try {
-      const result = await this.textGenerator.generate(toIndicativePostSummaryRequest(body, this.prompt), context);
-      if (result.finishReason !== 'completed') return { kind: 'failed', reason: result.finishReason };
+      const outcome = await guardrails<PostSummaryDraft>({ maxRegenerations: 0 })
+        .check(new NonListCommaGate(), 'fix')
+        .execute(async () => {
+          const result = await this.textGenerator.generate(toIndicativePostSummaryRequest(body, this.prompt), context);
 
-      const sentences = toPostSummarySentences(result.text);
-      if (sentences.length === 0) return { kind: 'failed', reason: 'empty_output' };
+          return toPostSummaryDraft(result);
+        });
+      if (outcome.kind === 'rejected') return { kind: 'failed', failure: { reason: 'rejected', ...outcome.failure } };
 
-      return { kind: 'completed', sentences, model: result.model };
+      const { sentences, model } = outcome.output;
+      return { kind: 'completed', sentences, model };
     } catch (error: unknown) {
-      if (error instanceof InputTooLargeError) return { kind: 'failed', reason: 'input_too_large' };
+      if (error instanceof InputTooLargeError) return { kind: 'failed', failure: { reason: 'input_too_large' } };
 
       throw error;
     }

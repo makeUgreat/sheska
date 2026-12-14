@@ -65,22 +65,40 @@ describe('GenerateIndicativePostSummaryUseCase', () => {
   });
 
   it.each([
-    { name: '응답이 잘리면', result: { text: '잘린', model: 'claude-haiku-5-5', finishReason: 'truncated' } as const, reason: 'truncated' },
-    { name: '모델이 거부하면', result: { text: '', model: 'claude-haiku-5-5', finishReason: 'refused' } as const, reason: 'refused' },
     {
-      name: '응답이 비어 있으면',
-      result: { text: '  ', model: 'claude-haiku-5-5', finishReason: 'completed' } as const,
-      reason: 'empty_output',
+      name: '응답이 잘리면',
+      result: { text: '잘린', model: 'claude-haiku-5-5', finishReason: 'truncated' } as const,
+      explanation: 'truncated',
     },
-  ])('$name 다시 만들지 않고 실패한 안내형 요약으로 저장한다', async ({ result: generated, reason }) => {
+    { name: '모델이 거부하면', result: { text: '', model: 'claude-haiku-5-5', finishReason: 'refused' } as const, explanation: 'refused' },
+  ])('$name 다시 만들지 않고 실패한 안내형 요약으로 저장하며 걸린 게이트를 남긴다', async ({ result: generated, explanation }) => {
     const { useCase, generator, summaries, logger } = setup({ result: generated });
 
     const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
 
-    expect(result).toEqual({ kind: 'failed', reason });
+    expect(result).toEqual({ kind: 'failed', failure: { reason: 'rejected', gate: 'completed', explanation } });
     expect(savedSummary(summaries).getProps()).toMatchObject({ kind: 'indicative', outcome: { kind: 'failed' } });
-    expect(logger.warn).toHaveBeenCalledWith('Indicative post summary generation failed', { postId: 'post-1', reason });
+    expect(logger.warn).toHaveBeenCalledWith('Indicative post summary generation failed', {
+      postId: 'post-1',
+      reason: 'rejected',
+      gate: 'completed',
+      explanation,
+    });
     expect(generator.generate).toHaveBeenCalledOnce();
+  });
+
+  // nocap: library-summary-8
+  it('나열이 아닌 쉼표를 지운 문장을 저장한다', async () => {
+    const { useCase, summaries } = setup({
+      result: { text: '캐시를 도입하고, 트래픽, 지연, 에러를 줄인 과정을 다룬다.', model: 'claude-haiku-5-5', finishReason: 'completed' },
+    });
+
+    await useCase.execute({ postId: 'post-1' }, CONTEXT);
+
+    expect(savedSummary(summaries).getProps().outcome).toMatchObject({
+      kind: 'completed',
+      sentences: ['캐시를 도입하고 트래픽, 지연, 에러를 줄인 과정을 다룬다.'],
+    });
   });
 
   it('입력이 모델 한도를 넘으면 실패한 안내형 요약으로 저장한다', async () => {
@@ -90,7 +108,7 @@ describe('GenerateIndicativePostSummaryUseCase', () => {
 
     const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
 
-    expect(result).toEqual({ kind: 'failed', reason: 'input_too_large' });
+    expect(result).toEqual({ kind: 'failed', failure: { reason: 'input_too_large' } });
     expect(savedSummary(summaries).getProps()).toMatchObject({ kind: 'indicative', outcome: { kind: 'failed' } });
   });
 
