@@ -1,6 +1,9 @@
+import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { EditProfileButton, ProfileForm } from '@/features/edit-profile';
 import { type Profile, useProfile } from '@/entities/profile';
 import { PROJECTS, type Project } from '@/entities/project';
+import { useViewer } from '@/entities/session';
 import { type BioRun, toBioParagraphs } from '../model/bio';
 
 const HOVER_MOTION = 'transition-transform duration-[600ms] ease-[cubic-bezier(0.2,0.7,0.3,1)] motion-reduce:transition-none';
@@ -69,13 +72,16 @@ function BioParagraph({ runs }: { runs: BioRun[] }) {
   );
 }
 
-function ProfileHeader({ profile }: { profile: Profile }) {
+function ProfileHeader({ profile, action }: { profile: Profile; action: ReactNode }) {
   return (
     <header className="min-w-0 wrap-anywhere">
-      <h1 className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-        <span className="min-w-0 text-headline-lg font-medium tracking-[-0.03em]">{profile.name}</span>{' '}
-        <span className="min-w-0 font-mono text-[15px] font-normal text-text-muted">{profile.englishName}</span>
-      </h1>
+      <div className="flex items-start justify-between gap-3">
+        <h1 className="flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-1">
+          <span className="min-w-0 text-headline-lg font-medium tracking-[-0.03em]">{profile.name}</span>{' '}
+          <span className="min-w-0 font-mono text-[15px] font-normal text-text-muted">{profile.englishName}</span>
+        </h1>
+        {action && <span className="mt-3">{action}</span>}
+      </div>
       <div className="mt-7 grid max-w-[46ch] gap-[22px] leading-[1.85] text-pretty break-keep text-text-secondary">
         <p className="border-b border-plate-line pb-[22px] text-[20px] leading-[1.65] tracking-[-0.01em] whitespace-pre-line text-text-primary">
           {profile.headline}
@@ -94,12 +100,38 @@ const STICKY_BELOW_HEADER = 'lg:sticky lg:top-[calc(var(--spacing-header)+48px)]
 const RAIL =
   'flex items-center gap-3 font-mono text-label-sm uppercase tracking-[0.2em] text-text-primary after:h-px after:flex-1 after:bg-plate-line lg:rotate-180 lg:[writing-mode:vertical-rl] lg:after:h-14 lg:after:w-px lg:after:flex-none';
 
-export function AboutPage() {
-  const profile = useProfile().data?.profile;
+function MissingProfile({ action }: { action: ReactNode }) {
+  return (
+    <header className="flex min-w-0 items-center gap-2 text-text-muted">
+      소개를 아직 쓰지 않았습니다.
+      {action}
+    </header>
+  );
+}
 
+function ProfileSlot() {
+  const owner = useViewer() === 'owner';
+  const { data, isSuccess } = useProfile();
+  const [editing, setEditing] = useState(false);
+  const profile = data?.profile ?? null;
+  const edit = owner && <EditProfileButton onClick={() => setEditing(true)} />;
+
+  if (editing) {
+    return (
+      <header className="min-w-0">
+        <ProfileForm profile={profile} onClose={() => setEditing(false)} />
+      </header>
+    );
+  }
+  if (!profile) return owner && isSuccess ? <MissingProfile action={edit} /> : null;
+
+  return <ProfileHeader profile={profile} action={edit} />;
+}
+
+export function AboutPage() {
   return (
     <main className="mx-auto grid max-w-[1152px] gap-14 px-gutter pb-20 pt-12 lg:grid-cols-2 lg:gap-20 lg:px-14 lg:pb-28 lg:pt-18">
-      {profile && <ProfileHeader profile={profile} />}
+      <ProfileSlot />
 
       <section
         aria-labelledby="about-projects"

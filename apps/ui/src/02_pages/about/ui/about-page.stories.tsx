@@ -19,8 +19,11 @@ const PROFILE: Profile = {
   ].join('\n\n'),
 };
 
-function withProfile(profile: Profile | null): Decorator {
-  const http = { get: () => Promise.resolve({ profile }) } as unknown as HttpClient;
+function withProfile(profile: Profile | null, viewer: 'guest' | 'owner' = 'guest'): Decorator {
+  const http = {
+    get: (path: string) => Promise.resolve(path === '/auth/session' ? { authenticated: viewer === 'owner' } : { profile }),
+    put: (_path: string, body: unknown) => Promise.resolve(body),
+  } as unknown as HttpClient;
 
   return (Story) => (
     <HttpClientProvider client={http}>
@@ -54,6 +57,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const Owner: Story = {
+  decorators: [withProfile(PROFILE, 'owner')],
+};
 
 export const ShowsProfileInPlace: Story = {
   name: '이름, 영어 이름, 헤드라인, 자기소개를 각 자리에 그리고 **는 굵게 그린다',
@@ -104,5 +111,61 @@ export const PreviewClickOpensProject: Story = {
 
     await expect(await canvas.findByRole('heading', { level: 1, name: 'Nocap' })).toBeVisible();
     await expect(canvas.getByText(/소개글은 아직 준비 중이에요/)).toBeVisible();
+  },
+};
+
+export const GuestCannotEdit: Story = {
+  name: '방문자에게는 소개 고치기 버튼이 없다',
+  tags: ['!dev'],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('heading', { level: 1 });
+
+    await expect(canvas.queryByRole('button', { name: '소개 고치기' })).toBeNull();
+  },
+};
+
+export const OwnerEditsInPlace: Story = {
+  name: '소유자가 고치기를 누르면 머리 자리가 입력칸이 되고 저장하면 고친 소개를 그린다',
+  tags: ['!dev'],
+  decorators: [withProfile(PROFILE, 'owner')],
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: '소개 고치기' }));
+    const name = canvas.getByRole('textbox', { name: '이름' });
+
+    await expect(canvas.queryByRole('heading', { level: 1 })).toBeNull();
+    await expect(name).toHaveFocus();
+    await expect(canvas.getByRole('heading', { level: 2, name: /Projects/ })).toBeVisible();
+
+    await userEvent.clear(name);
+    await userEvent.type(name, '김철수');
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
+
+    await expect(await canvas.findByRole('heading', { level: 1 })).toHaveTextContent('김철수 hash_kim');
+  },
+};
+
+export const OwnerCancels: Story = {
+  name: '소유자가 Cancel을 누르면 고치기 전 소개로 돌아간다',
+  tags: ['!dev'],
+  decorators: [withProfile(PROFILE, 'owner')],
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole('button', { name: '소개 고치기' }));
+    await userEvent.type(canvas.getByRole('textbox', { name: '이름' }), '추가');
+    await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }));
+
+    await expect(canvas.getByRole('heading', { level: 1 })).toHaveTextContent('김진명 hash_kim');
+  },
+};
+
+export const OwnerWithoutProfile: Story = {
+  name: '소개가 없으면 소유자에게 안내와 고치기 버튼을 보이고 누르면 빈 칸이 열린다',
+  tags: ['!dev'],
+  decorators: [withProfile(null, 'owner')],
+  play: async ({ canvas, userEvent }) => {
+    await expect(await canvas.findByText('소개를 아직 쓰지 않았습니다.')).toBeVisible();
+
+    await userEvent.click(canvas.getByRole('button', { name: '소개 고치기' }));
+
+    await expect(canvas.getByRole('textbox', { name: '이름' })).toHaveValue('');
   },
 };
