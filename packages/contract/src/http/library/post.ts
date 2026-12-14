@@ -6,6 +6,8 @@ import { SourceErrorCode } from './source.js';
 
 /**
  * AI가 본문으로 만든 요약. 요약은 발행과 따로 만들어지므로 post보다 늦게 준비된다.
+ * 상세(`post`)는 정보형 요약이다. 본문 대신 읽을 수 있게 글의 흐름과 결론을 3~4문장에 담는다.
+ * 목록(`listItem`)과 검색 결과(`searchResult`)는 안내형 요약이다. 글이 무엇에 관한 것인지 보통 1문장으로 알려 준다.
  * `pending`은 아직 만들지 않았고, `failed`는 만들다 실패했고, `ready`는 `lines`에 요약이 있다.
  */
 const aiSummarySchema = z.discriminatedUnion('status', [

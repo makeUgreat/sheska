@@ -187,7 +187,7 @@ export class PostPgDrizzleQuery implements PostQuery {
         id: row.id,
       }));
       const postIds = data.map((row) => row.id);
-      const [summaries, series] = await Promise.all([this.findSummaries(postIds, 'informative'), this.findSeries(postIds)]);
+      const [summaries, series] = await Promise.all([this.findSummaries(postIds, 'indicative'), this.findSeries(postIds)]);
 
       return this.toResult(data, nextCursor, summaries, series);
     } catch (error: unknown) {
@@ -236,7 +236,7 @@ export class PostPgDrizzleQuery implements PostQuery {
       }));
       const summaries = await this.findSummaries(
         data.map((row) => row.id),
-        'informative',
+        'indicative',
       );
 
       return this.toSearchResult(data, nextCursor, query, summaries);
