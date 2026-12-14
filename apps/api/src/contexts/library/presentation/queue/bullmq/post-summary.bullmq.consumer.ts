@@ -4,6 +4,7 @@ import { type Job } from 'bullmq';
 import { callContext } from '@core/call-context';
 import { LOGGER, type LoggerPort } from '@kernels/application';
 import { POST_SUMMARY_QUEUE } from '@contexts/library/application/ports';
+import { GenerateIndicativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-indicative-post-summary.use-case';
 import { GeneratePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.use-case';
 import { generatePostSummaryJobInputSchema, type GeneratePostSummaryJobInput } from './dto/generate-post-summary.job-input.dto';
 
@@ -12,6 +13,7 @@ import { generatePostSummaryJobInputSchema, type GeneratePostSummaryJobInput } f
 export class PostSummaryBullMqConsumer extends WorkerHost {
   constructor(
     private readonly generatePostSummary: GeneratePostSummaryUseCase,
+    private readonly generateIndicativePostSummary: GenerateIndicativePostSummaryUseCase,
     @Inject(LOGGER)
     private readonly logger: LoggerPort,
   ) {
@@ -20,8 +22,16 @@ export class PostSummaryBullMqConsumer extends WorkerHost {
 
   async process(job: Job<GeneratePostSummaryJobInput>): Promise<void> {
     const input = generatePostSummaryJobInputSchema.parse(job.data);
+    const context = callContext({ deadlineMs: 90_000, maxRetries: 0 });
 
-    await this.generatePostSummary.execute({ postId: input.postId }, callContext({ deadlineMs: 90_000, maxRetries: 0 }));
+    switch (input.kind) {
+      case 'informative':
+        await this.generatePostSummary.execute({ postId: input.postId }, context);
+        return;
+      case 'indicative':
+        await this.generateIndicativePostSummary.execute({ postId: input.postId }, context);
+        return;
+    }
   }
 
   @OnWorkerEvent('failed')
@@ -43,9 +53,20 @@ export class PostSummaryBullMqConsumer extends WorkerHost {
     if (!input.success) return;
 
     try {
-      await this.generatePostSummary.handleFailure({ postId: input.data.postId });
+      await this.handleFailure(input.data);
     } catch (compensationError: unknown) {
       this.logger.error(`${job.queueName} job failure compensation failed`, compensationError, context);
+    }
+  }
+
+  private async handleFailure({ postId, kind }: GeneratePostSummaryJobInput): Promise<void> {
+    switch (kind) {
+      case 'informative':
+        await this.generatePostSummary.handleFailure({ postId });
+        return;
+      case 'indicative':
+        await this.generateIndicativePostSummary.handleFailure({ postId });
+        return;
     }
   }
 

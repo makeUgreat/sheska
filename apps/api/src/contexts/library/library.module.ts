@@ -44,6 +44,8 @@ import { PostSummaryJobBullMqDispatcher } from '@contexts/library/infrastructure
 import { PostSummaryPgDrizzleRepository } from '@contexts/library/infrastructure/persistence/postgres-drizzle/post-summary.pg-drizzle.repository';
 import { GeneratePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.use-case';
 import { DEFAULT_POST_SUMMARY_PROMPT } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.prompt';
+import { GenerateIndicativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-indicative-post-summary.use-case';
+import { DEFAULT_INDICATIVE_POST_SUMMARY_PROMPT } from '@contexts/library/application/use-cases/post-summary/generate-indicative-post-summary.prompt';
 import { PostSummaryBullMqConsumer } from '@contexts/library/presentation/queue/bullmq/post-summary.bullmq.consumer';
 import {
   TextAnthropicGenerator,
@@ -77,6 +79,7 @@ import {
   POST_SUMMARY_REPOSITORY,
   POST_SUMMARY_TEXT_GENERATOR,
   POST_SUMMARY_PROMPT,
+  INDICATIVE_POST_SUMMARY_PROMPT,
   SEARCH_QUERY_EMBEDDER,
   ATTACHMENT_IMAGE_CODEC,
   ATTACHMENT_CONTENT_STORE,
@@ -218,10 +221,15 @@ export class LibraryModule {
           useClass: PostSummaryJobBullMqDispatcher,
         },
         GeneratePostSummaryUseCase,
+        GenerateIndicativePostSummaryUseCase,
         PostSummaryBullMqConsumer,
         {
           provide: POST_SUMMARY_PROMPT,
           useValue: DEFAULT_POST_SUMMARY_PROMPT,
+        },
+        {
+          provide: INDICATIVE_POST_SUMMARY_PROMPT,
+          useValue: DEFAULT_INDICATIVE_POST_SUMMARY_PROMPT,
         },
         {
           provide: POST_SUMMARY_TEXT_GENERATOR,
