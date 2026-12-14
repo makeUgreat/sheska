@@ -78,6 +78,14 @@ const SOURCES = [
 ];
 
 const RESPONSES: Record<string, unknown> = {
+  '/profile': {
+    profile: {
+      name: `Name ${UNBREAKABLE}`,
+      englishName: UNBREAKABLE,
+      headline: `A headline with ${UNBREAKABLE}`,
+      bio: `A bio with **${UNBREAKABLE}** in bold.\n\nA second paragraph with ${UNBREAKABLE}.`,
+    },
+  },
   '/posts': { posts: POSTS, nextCursor: null },
   '/posts/count': { count: POSTS.length },
   '/posts/search': {

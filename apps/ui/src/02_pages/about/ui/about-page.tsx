@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
+import { type Profile, useProfile } from '@/entities/profile';
 import { PROJECTS, type Project } from '@/entities/project';
-import { PROFILE } from '../model/profile';
+import { type BioRun, toBioParagraphs } from '../model/bio';
 
 const HOVER_MOTION = 'transition-transform duration-[600ms] ease-[cubic-bezier(0.2,0.7,0.3,1)] motion-reduce:transition-none';
 
@@ -52,38 +53,38 @@ function ProjectEntry({ project }: { project: Project }) {
   );
 }
 
-function Strong({ children }: { children: string }) {
-  return <strong className="font-semibold text-text-primary">{children}</strong>;
+function BioParagraph({ runs }: { runs: BioRun[] }) {
+  return (
+    <p className="whitespace-pre-line">
+      {runs.map((run, index) =>
+        run.strong ? (
+          <strong key={index} className="font-semibold text-text-primary">
+            {run.text}
+          </strong>
+        ) : (
+          run.text
+        ),
+      )}
+    </p>
+  );
 }
 
-function ProfileIntro() {
+function ProfileHeader({ profile }: { profile: Profile }) {
   return (
-    <div className="mt-7 grid max-w-[46ch] gap-[22px] leading-[1.85] text-pretty break-keep text-text-secondary">
-      <p className="border-b border-plate-line pb-[22px] text-[20px] leading-[1.65] tracking-[-0.01em] text-text-primary">
-        좋은 설계는 사람과 AI 모두에게 통한다고 생각합니다. 요즘은 그 판단을 감이 아닌 숫자로 확인하는 일에 관심이 있습니다.
-      </p>
-      <p>
-        개발을 하면서 자주 마주하는 질문은 지금 만든 구조를 내년에도 부담 없이 고칠 수 있는가입니다. 그래서 그동안은 나와 동료가 이해하고
-        수정하기 좋은 코드를 기준으로 <Strong>의존성 관리</Strong>, <Strong>도메인 모델 설계</Strong>, <Strong>명확한 계약</Strong>을 살펴
-        왔습니다.
-      </p>
-      <p>
-        최근에는 AI와 함께 개발하는 비중이 커지면서 사람보다 AI가 다루기 좋은 코드를 짜는 편이 더 맞다고 생각하게 되었습니다. 흥미로운 건
-        막상 시도해 보니 <Strong>사람에게 좋은 설계가 AI에게도 유리하게 작용</Strong>한다는 점입니다. 의존성이 정리되어 있으면 AI가 볼
-        범위가 좁아지고 도메인 모델은 맥락을 전달하며 명확한 계약은 결과의 일관성을 지켜줍니다. 그래서 무엇이 좋은 설계인지 고민하고
-        판단하는 역량이 여전히(더 정확히는 아직은) 가치있다고 여깁니다.
-      </p>
-      <p>
-        다만 코드 안쪽을 잘 정리하는 것만으로는 실제 운영 환경의 안정성까지 다 지키기 어렵습니다. 여러 서비스가 네트워크를 넘어 맞물려
-        돌아가는 환경에서는 <Strong>분산 시스템</Strong>에 대한 이해가 필요하고 AI가 시스템의 실제 상태를 읽는 눈이 되어줄{' '}
-        <Strong>관측 가능성</Strong>도 함께 챙겨야 한다고 느낍니다.
-      </p>
-      <p>
-        여기에 더해 AI가 내놓는 결과의 품질을 감이 아니라 근거로 판단하는 기준도 중요해졌습니다. <Strong>LLM Eval</Strong>을 직접
-        다뤄보면서는 로그와 지표를 보던 기술통계만으로는 부족해 추론통계의 필요성을 크게 느꼈고 이를 위해 <Strong>통계학</Strong>도 판단의
-        도구로 익히고 있습니다.
-      </p>
-    </div>
+    <header className="min-w-0 wrap-anywhere">
+      <h1 className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+        <span className="min-w-0 text-headline-lg font-medium tracking-[-0.03em]">{profile.name}</span>{' '}
+        <span className="min-w-0 font-mono text-[15px] font-normal text-text-muted">{profile.englishName}</span>
+      </h1>
+      <div className="mt-7 grid max-w-[46ch] gap-[22px] leading-[1.85] text-pretty break-keep text-text-secondary">
+        <p className="border-b border-plate-line pb-[22px] text-[20px] leading-[1.65] tracking-[-0.01em] whitespace-pre-line text-text-primary">
+          {profile.headline}
+        </p>
+        {toBioParagraphs(profile.bio).map((runs, index) => (
+          <BioParagraph key={index} runs={runs} />
+        ))}
+      </div>
+    </header>
   );
 }
 
@@ -94,19 +95,15 @@ const RAIL =
   'flex items-center gap-3 font-mono text-label-sm uppercase tracking-[0.2em] text-text-primary after:h-px after:flex-1 after:bg-plate-line lg:rotate-180 lg:[writing-mode:vertical-rl] lg:after:h-14 lg:after:w-px lg:after:flex-none';
 
 export function AboutPage() {
+  const profile = useProfile().data?.profile;
+
   return (
     <main className="mx-auto grid max-w-[1152px] gap-14 px-gutter pb-20 pt-12 lg:grid-cols-2 lg:gap-20 lg:px-14 lg:pb-28 lg:pt-18">
-      <header>
-        <h1 className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
-          <span className="text-headline-lg font-medium tracking-[-0.03em]">{PROFILE.name}</span>{' '}
-          <span className="font-mono text-[15px] font-normal text-text-muted">{PROFILE.handle}</span>
-        </h1>
-        <ProfileIntro />
-      </header>
+      {profile && <ProfileHeader profile={profile} />}
 
       <section
         aria-labelledby="about-projects"
-        className="grid min-w-0 content-start gap-6 lg:-ml-12 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-7"
+        className="grid min-w-0 content-start gap-6 lg:col-start-2 lg:-ml-12 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-7"
       >
         <h2 id="about-projects" className={`${RAIL} ${STICKY_BELOW_HEADER}`}>
           Projects
