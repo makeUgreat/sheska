@@ -45,7 +45,10 @@ import { PostSummaryPgDrizzleRepository } from '@contexts/library/infrastructure
 import { GeneratePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.use-case';
 import { DEFAULT_POST_SUMMARY_PROMPT } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.prompt';
 import { PostSummaryBullMqConsumer } from '@contexts/library/presentation/queue/bullmq/post-summary.bullmq.consumer';
-import { TextAnthropicGenerator } from '@contexts/library/infrastructure/text-generation/anthropic/text.anthropic.generator';
+import {
+  TextAnthropicGenerator,
+  type TextAnthropicGeneratorOptions,
+} from '@contexts/library/infrastructure/text-generation/anthropic/text.anthropic.generator';
 import { anthropicConfig, type AnthropicConfig } from '@contexts/library/infrastructure/text-generation/anthropic/anthropic.config';
 import { POST_SUMMARY_QUEUE } from '@contexts/library/application/ports';
 import {
@@ -78,6 +81,8 @@ import {
   ATTACHMENT_IMAGE_CODEC,
   ATTACHMENT_CONTENT_STORE,
 } from './library.di-tokens';
+
+export const POST_SUMMARY_GENERATOR_OPTIONS: TextAnthropicGeneratorOptions = { model: 'claude-haiku-5-5', effort: 'medium' };
 
 export type LibraryModuleOptions = Record<string, never>;
 
@@ -220,7 +225,7 @@ export class LibraryModule {
         },
         {
           provide: POST_SUMMARY_TEXT_GENERATOR,
-          useFactory: (config: AnthropicConfig) => new TextAnthropicGenerator(config, { model: 'claude-haiku-5-5', effort: 'medium' }),
+          useFactory: (config: AnthropicConfig) => new TextAnthropicGenerator(config, POST_SUMMARY_GENERATOR_OPTIONS),
           inject: [anthropicConfig.KEY],
         },
       ],
