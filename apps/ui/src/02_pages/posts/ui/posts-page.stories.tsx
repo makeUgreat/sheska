@@ -168,7 +168,7 @@ export const PendingSummary: Story = {
 const SUMMARY_LINES = ['첫 문장이다.', '둘째 문장이다.'];
 
 export const ReadySummary: Story = {
-  name: '요약이 있으면 받은 줄을 모두 보여준다',
+  name: '요약이 있으면 받은 문장을 번호 없이 한 문단으로 모두 보여준다',
   tags: ['!dev'],
   decorators: listing([
     {
@@ -184,9 +184,8 @@ export const ReadySummary: Story = {
   play: async ({ canvas }) => {
     const link = await canvas.findByRole('link', { name: /요약 있는 포스트/ });
 
-    for (const line of SUMMARY_LINES) {
-      await expect(within(link).getByText(line)).toBeDefined();
-    }
+    await expect(within(link).getByText(SUMMARY_LINES.join(' '))).toBeDefined();
+    await expect(within(link).queryByText('01')).toBeNull();
   },
 };
 

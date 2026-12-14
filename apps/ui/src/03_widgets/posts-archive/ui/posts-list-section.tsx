@@ -42,14 +42,13 @@ const MARK_IN_MARGIN = 'mt-[3px] -ml-0.5 margin-label:absolute margin-label:top-
 /** 처음 보는 목록에서 요약이 한꺼번에 드러나지 않게 붙잡는 시간을 항목마다 흔든다. */
 const SUMMARY_HOLD_MS = 450;
 const SUMMARY_HOLD_JITTER_MS = 600;
-const LINE_STAGGER_MS = 140;
 
 function delayMs(ms: number): CSSProperties {
   return { animationDelay: `${ms}ms` };
 }
 
 /**
- * 요약 줄 수는 정해져 있지 않다. 줄을 자르지 않고 받은 만큼 쌓는다.
+ * 요약 문장 수는 정해져 있지 않다. 문장을 자르지 않고 받은 만큼 잇는다.
  * 이미 만든 요약도 처음 볼 때는 작성 중처럼 잠깐 막대를 보인 뒤 드러낸다.
  */
 function SummaryLines({ postId, summary }: { postId: string; summary: AiSummary }) {
@@ -116,56 +115,30 @@ function ReadyLines({ lines, phase }: { lines: string[]; phase: RevealPhase }) {
   }
 }
 
-/** 요약 줄이 들어올 자리를 막대로 보여 준다. 줄 수를 모르므로 번호 칸부터 채운다. */
+/** 요약이 들어올 자리를 막대로 보여 준다. 줄 수를 모르므로 한 줄만 잡고, 더 긴 요약은 드러날 때 높이를 펼친다. */
 function PendingBars() {
   return (
-    <span aria-hidden="true" className="flex flex-col gap-1">
-      <span className="flex h-[22px] items-center">
-        <span className="shimmer-bar h-2 w-[92%] rounded-[3px]" />
-      </span>
-      <span className="flex h-[22px] items-center">
-        <span className="shimmer-bar h-2 w-[64%] rounded-[3px]" />
-      </span>
+    <span aria-hidden="true" className="flex h-[22px] items-center">
+      <span className="shimmer-bar h-2 w-[92%] rounded-[3px]" />
     </span>
   );
 }
 
 /**
- * 번호는 상세 요약과 같이 두 줄 이상일 때만 붙인다.
- * 드러날 때는 줄마다 조금씩 늦게 왼쪽부터 쓰인다. 막대 두 줄보다 많은 줄은 높이를 펼쳐 아래 항목이 튀지 않게 한다.
+ * 목록 요약은 글이 무엇에 관한 것인지 알려 주는 안내형이라 번호 없이 한 문단으로 잇는다.
+ * 드러날 때는 왼쪽부터 쓰인다. 막대 한 줄보다 높은 문단은 높이를 펼쳐 아래 항목이 튀지 않게 한다.
  */
 function Lines({ lines, revealing }: { lines: string[]; revealing: boolean }) {
-  const numbered = lines.length > 1;
-
   return (
-    <span className="flex flex-col gap-1">
-      {lines.map((line, index) => {
-        const opens = revealing && index >= 2;
-
-        return (
-          <span
-            key={index}
-            className={`${numbered ? 'grid grid-cols-[24px_minmax(0,1fr)] grid-rows-[1fr] items-start margin-label:grid-cols-[28px_minmax(0,1fr)]' : 'block'} ${opens ? 'animate-row-open overflow-hidden motion-reduce:animate-none' : ''}`}
-            style={opens ? delayMs(index * LINE_STAGGER_MS) : undefined}
-          >
-            {numbered && (
-              <span
-                aria-hidden="true"
-                className={`min-h-0 font-mono text-label-sm leading-[22px] tracking-normal tabular-nums text-text-muted/70 ${revealing ? 'animate-fade-in motion-reduce:animate-none' : ''}`}
-                style={revealing ? delayMs(index * LINE_STAGGER_MS) : undefined}
-              >
-                {String(index + 1).padStart(2, '0')}
-              </span>
-            )}
-            <span
-              className={`block min-h-0 text-body-sm text-text-secondary ${revealing ? 'reveal-sweep' : ''}`}
-              style={revealing ? delayMs(index * LINE_STAGGER_MS + 60) : undefined}
-            >
-              {line}
-            </span>
-          </span>
-        );
-      })}
+    <span
+      className={`grid grid-rows-[minmax(22px,1fr)] ${revealing ? 'animate-line-open overflow-hidden motion-reduce:animate-none' : ''}`}
+    >
+      <span
+        className={`block min-h-0 text-body-sm text-text-secondary ${revealing ? 'reveal-sweep' : ''}`}
+        style={revealing ? delayMs(60) : undefined}
+      >
+        {lines.join(' ')}
+      </span>
     </span>
   );
 }
