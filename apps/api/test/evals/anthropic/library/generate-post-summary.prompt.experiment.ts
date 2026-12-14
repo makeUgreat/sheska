@@ -3,10 +3,7 @@ import { runExperiment } from '@arizeai/phoenix-client/experiments';
 import { z } from 'zod';
 import { callContext } from '@core/call-context';
 import { type TextGenerator } from '@contexts/library/application/ports';
-import {
-  type PostSummaryPrompt,
-  toPostSummaryRequest,
-} from '@contexts/library/application/use-cases/post-summary/generate-post-summary.prompt';
+import { type PostSummaryPrompt } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.prompt';
 import { GeneratePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.use-case';
 import { TextAnthropicGenerator } from '@contexts/library/infrastructure/text-generation/anthropic/text.anthropic.generator';
 import { createPhoenixClient, toExperimentMetadata } from '../../support/phoenix.connection';
@@ -26,7 +23,6 @@ const argsSchema = z.object({
   'dry-run': z.coerce.number().int().positive().optional(),
   repetitions: z.coerce.number().int().positive().default(1),
   split: z.string().min(1).optional(),
-  guardrails: z.boolean().default(false),
 });
 
 const exampleInputSchema = z.object({ body: z.string() });
@@ -40,7 +36,6 @@ async function main(): Promise<void> {
         'dry-run': { type: 'string' },
         repetitions: { type: 'string' },
         split: { type: 'string' },
-        guardrails: { type: 'boolean' },
       },
     }).values,
   );
@@ -55,7 +50,6 @@ async function main(): Promise<void> {
       prompt: settings.prompt,
       generator: settings.generator,
       instructionsFile: settings.instructionsFile,
-      guardrails: args.guardrails ? 'GeneratePostSummaryUseCase' : null,
       ...toExperimentMetadata(),
     },
     concurrency: 4,
@@ -66,19 +60,12 @@ async function main(): Promise<void> {
       // runExperiment replaces the global tracer provider, and the SDK keeps the tracer it saw when the client was made
       const generator = new TextAnthropicGenerator({ apiKey }, settings.generator);
 
-      if (args.guardrails) return summarizeWithUseCase(generator, body, settings.prompt);
-
-      const result = await generator.generate(
-        toPostSummaryRequest(body, settings.prompt, []),
-        callContext({ deadlineMs: 90_000, maxRetries: 0 }),
-      );
-
-      return { text: result.text, finishReason: result.finishReason, model: result.model };
+      return summarize(generator, body, settings.prompt);
     },
   });
 }
 
-async function summarizeWithUseCase(generator: TextGenerator, body: string, prompt: PostSummaryPrompt) {
+async function summarize(generator: TextGenerator, body: string, prompt: PostSummaryPrompt) {
   const recorder = new RecordingTextGenerator(generator);
   const summaries = new CapturingPostSummaryRepository();
   const useCase = new GeneratePostSummaryUseCase(new ExamplePostQuery(body), summaries, recorder, prompt, new SilentLogger());
