@@ -763,6 +763,7 @@ describe('PostPgDrizzleQuery', () => {
       await summaries.upsert(
         PostSummary.complete({
           postId: source.id,
+          kind: 'informative',
           fingerprint: SourceFingerprint.of('fingerprint-1'),
           sentences: ['첫 문장임', '둘째 문장임'],
           model: 'claude-haiku-5-5',
@@ -779,7 +780,12 @@ describe('PostPgDrizzleQuery', () => {
       const source = await sources.insert(buildSource({ externalSourceId: 'Notes/pq-summary-list.md', title: 'Outbox 요약 목록' }));
       await posts.insert(buildPost({ sourceId: source.id }));
       await summaries.upsert(
-        PostSummary.fail({ postId: source.id, fingerprint: SourceFingerprint.of('fingerprint-1'), finishedAt: FINISHED_AT }),
+        PostSummary.fail({
+          postId: source.id,
+          kind: 'informative',
+          fingerprint: SourceFingerprint.of('fingerprint-1'),
+          finishedAt: FINISHED_AT,
+        }),
       );
 
       const listed = await postQuery.paginate({ limit: 100, cursor: null, project: null });
@@ -787,6 +793,31 @@ describe('PostPgDrizzleQuery', () => {
 
       expect(listed.posts.find((post) => post.postId === source.id)?.summary).toEqual({ kind: 'failed' });
       expect(searched.posts.find((post) => post.postId === source.id)?.summary).toEqual({ kind: 'failed' });
+    });
+
+    it('안내형 요약만 있으면 상세, 목록, 검색 모두 준비 중을 돌려준다', async () => {
+      const source = await sources.insert(
+        buildSource({ externalSourceId: 'Notes/pq-summary-indicative.md', title: 'Indicative 요약 목록' }),
+      );
+      await posts.insert(buildPost({ sourceId: source.id }));
+      await summaries.upsert(
+        PostSummary.complete({
+          postId: source.id,
+          kind: 'indicative',
+          fingerprint: SourceFingerprint.of('fingerprint-1'),
+          sentences: ['안내 문장임'],
+          model: 'claude-haiku-5-5',
+          finishedAt: FINISHED_AT,
+        }),
+      );
+
+      const found = await postQuery.find({ id: source.id });
+      const listed = await postQuery.paginate({ limit: 100, cursor: null, project: null });
+      const searched = await postQuery.search({ query: 'Indicative 요약 목록', limit: 20, cursor: null, queryEmbedding: null });
+
+      expect(found?.summary).toEqual({ kind: 'pending' });
+      expect(listed.posts.find((post) => post.postId === source.id)?.summary).toEqual({ kind: 'pending' });
+      expect(searched.posts.find((post) => post.postId === source.id)?.summary).toEqual({ kind: 'pending' });
     });
   });
 

@@ -56,6 +56,7 @@ describe('GeneratePostSummaryUseCase', () => {
   it('같은 본문의 완료한 요약이 있으면 생성하지 않고 건너뛴다', async () => {
     const existing = PostSummary.complete({
       postId: 'post-1',
+      kind: 'informative',
       fingerprint: SourceFingerprint.ofBody(BODY),
       sentences: ['이미 만든 요약임'],
       model: 'claude-haiku-5-5',
@@ -72,7 +73,12 @@ describe('GeneratePostSummaryUseCase', () => {
 
   // nocap: library-summary-3
   it('같은 본문의 실패한 요약이 있으면 다시 생성한다', async () => {
-    const existing = PostSummary.fail({ postId: 'post-1', fingerprint: SourceFingerprint.ofBody(BODY), finishedAt: new Date() });
+    const existing = PostSummary.fail({
+      postId: 'post-1',
+      kind: 'informative',
+      fingerprint: SourceFingerprint.ofBody(BODY),
+      finishedAt: new Date(),
+    });
     const { useCase, summaries } = setup({ existing, result: completedResult(SUMMARY) });
 
     const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
@@ -224,6 +230,7 @@ describe('GeneratePostSummaryUseCase.handleFailure', () => {
   it('같은 본문의 완료한 요약이 있으면 덮어쓰지 않는다', async () => {
     const existing = PostSummary.complete({
       postId: 'post-1',
+      kind: 'informative',
       fingerprint: SourceFingerprint.ofBody(BODY),
       sentences: ['이미 만든 요약임'],
       model: 'claude-haiku-5-5',

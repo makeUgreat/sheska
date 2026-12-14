@@ -6,6 +6,7 @@ export class PostSummaryPgDrizzleMapper {
   static toDomain(this: void, row: PostSummaryRow): PostSummary {
     return PostSummary.restore({
       postId: row.postId,
+      kind: row.kind,
       fingerprint: row.fingerprint,
       outcome: PostSummaryPgDrizzleMapper.toOutcome(row),
       finishedAt: row.finishedAt,
@@ -13,10 +14,11 @@ export class PostSummaryPgDrizzleMapper {
   }
 
   static toInsert(summary: PostSummary): PostSummaryInsert {
-    const { fingerprint, outcome, finishedAt } = summary.getProps();
+    const { kind, fingerprint, outcome, finishedAt } = summary.getProps();
 
     return {
       postId: summary.id,
+      kind,
       fingerprint: fingerprint.unpack(),
       sentences: outcome.kind === 'completed' ? [...outcome.sentences] : null,
       model: outcome.kind === 'completed' ? outcome.model : null,

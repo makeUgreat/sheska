@@ -47,7 +47,7 @@ export class GeneratePostSummaryUseCase {
     if (!post) return { kind: 'skipped', reason: 'post_missing' };
 
     const bodyFingerprint = SourceFingerprint.ofBody(post.body);
-    const existing = await this.summaries.find({ postId });
+    const existing = await this.summaries.find({ postId, kind: 'informative' });
     if (existing?.isCompletedFor(bodyFingerprint)) return { kind: 'skipped', reason: 'up_to_date' };
 
     const summarized = await this.summarize(post.body, context);
@@ -55,13 +55,15 @@ export class GeneratePostSummaryUseCase {
     if (await this.hasBecomeOutdatedWhileGenerating(postId, bodyFingerprint)) return { kind: 'skipped', reason: 'outdated' };
 
     if (summarized.kind === 'failed') {
-      await this.summaries.upsert(PostSummary.fail({ postId, fingerprint: bodyFingerprint, finishedAt: new Date() }));
+      await this.summaries.upsert(PostSummary.fail({ postId, kind: 'informative', fingerprint: bodyFingerprint, finishedAt: new Date() }));
 
       return summarized;
     }
 
     const { sentences, model } = summarized;
-    await this.summaries.upsert(PostSummary.complete({ postId, fingerprint: bodyFingerprint, sentences, model, finishedAt: new Date() }));
+    await this.summaries.upsert(
+      PostSummary.complete({ postId, kind: 'informative', fingerprint: bodyFingerprint, sentences, model, finishedAt: new Date() }),
+    );
 
     return { kind: 'completed' };
   }
@@ -73,10 +75,10 @@ export class GeneratePostSummaryUseCase {
     if (!post) return;
 
     const bodyFingerprint = SourceFingerprint.ofBody(post.body);
-    const existing = await this.summaries.find({ postId });
+    const existing = await this.summaries.find({ postId, kind: 'informative' });
     if (existing?.isCompletedFor(bodyFingerprint)) return;
 
-    await this.summaries.upsert(PostSummary.fail({ postId, fingerprint: bodyFingerprint, finishedAt: new Date() }));
+    await this.summaries.upsert(PostSummary.fail({ postId, kind: 'informative', fingerprint: bodyFingerprint, finishedAt: new Date() }));
   }
 
   private async summarize(body: string, context: CallContext): Promise<SummarizeOutcome> {

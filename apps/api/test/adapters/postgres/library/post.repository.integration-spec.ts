@@ -105,7 +105,9 @@ describe('PostPgDrizzleRepository', () => {
     const source = await sources.insert(buildSource({ externalSourceId: 'Notes/post-repo-delete-children.md' }));
     const post = await posts.insert(buildPost({ sourceId: source.id }));
     await database.insert(schema.postViews).values({ postId: post.id, ip: '203.0.113.1', client: 'browser', viewedAt: new Date() });
-    await database.insert(schema.postSummaries).values({ postId: post.id, fingerprint: 'fingerprint-1', finishedAt: new Date() });
+    await database
+      .insert(schema.postSummaries)
+      .values({ postId: post.id, kind: 'informative', fingerprint: 'fingerprint-1', finishedAt: new Date() });
 
     await posts.delete({ id: post.id });
 
