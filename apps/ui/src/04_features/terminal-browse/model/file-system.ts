@@ -3,6 +3,9 @@ import { type Viewer } from '@/entities/session';
 export const HOME = '/home/hash';
 export const POSTS = `${HOME}/posts`;
 export const SOURCES = `${HOME}/sources`;
+export const ABOUT = `${HOME}/about`;
+export const GITHUB = `${HOME}/github`;
+export const GITHUB_PROFILE_URL = 'https://github.com/makeUgreat';
 
 const DIRECTORIES = ['/', '/dev', '/home', HOME, POSTS, SOURCES];
 
@@ -51,13 +54,17 @@ export function entryFolderOf(path: string): string | undefined {
   return [POSTS, SOURCES].find((folder) => path.startsWith(`${folder}/`));
 }
 
-/** 목록 페이지가 있는 폴더만 주소를 돌려준다. */
+/** 페이지가 있는 경로만 주소를 돌려준다. 사이트 밖 페이지는 `https://`로 시작하는 주소다. */
 export function pageOf(path: string): string | undefined {
   switch (path) {
     case POSTS:
       return '/posts';
     case SOURCES:
       return '/sources';
+    case ABOUT:
+      return '/about';
+    case GITHUB:
+      return GITHUB_PROFILE_URL;
     default:
       return undefined;
   }
