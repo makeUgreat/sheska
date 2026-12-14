@@ -10,12 +10,8 @@ import {
   POST_SUMMARY_REPOSITORY,
   POST_SUMMARY_TEXT_GENERATOR,
 } from '@contexts/library/library.di-tokens';
-import {
-  type InformativePostSummaryDraft,
-  type PostSummaryPrompt,
-  toInformativePostSummaryDraft,
-  toInformativePostSummaryRequest,
-} from './generate-informative-post-summary.prompt';
+import { toInformativePostSummaryRequest } from './generate-informative-post-summary.prompt';
+import { type PostSummaryDraft, type PostSummaryPrompt, toPostSummaryDraft } from './post-summary.prompt';
 import { NonListCommaGate } from './non-list-comma.gate';
 import { SentenceCountGate } from './sentence-count.gate';
 
@@ -93,13 +89,13 @@ export class GenerateInformativePostSummaryUseCase {
 
   private async summarize(body: string, context: CallContext): Promise<SummarizeOutcome> {
     try {
-      const outcome = await guardrails<InformativePostSummaryDraft>({ maxRegenerations: 3 })
+      const outcome = await guardrails<PostSummaryDraft>({ maxRegenerations: 3 })
         .check(new NonListCommaGate(), 'fix')
         .check(new SentenceCountGate({ min: 3, max: 4 }), 'regenerate')
         .execute(async (rejected) => {
           const result = await this.textGenerator.generate(toInformativePostSummaryRequest(body, this.prompt, rejected), context);
 
-          return toInformativePostSummaryDraft(result);
+          return toPostSummaryDraft(result);
         });
       if (outcome.kind === 'rejected') return { kind: 'failed', failure: { reason: 'rejected', ...outcome.failure } };
 

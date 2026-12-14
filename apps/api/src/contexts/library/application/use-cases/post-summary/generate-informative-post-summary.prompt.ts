@@ -1,16 +1,6 @@
 import { type GuardrailsRejection } from '@kernels/application';
-import { type TextGenerationMessage, type TextGenerationRequest, type TextGenerationResult } from '@contexts/library/application/ports';
-
-export interface InformativePostSummaryDraft extends TextGenerationResult {
-  readonly sentences: readonly string[];
-}
-
-export interface PostSummaryPrompt {
-  readonly instructions: string;
-  readonly maxOutputTokens: number;
-}
-
-const SENTENCE_BOUNDARY = /(?<=다\.)\s+/;
+import { type TextGenerationMessage, type TextGenerationRequest } from '@contexts/library/application/ports';
+import { type PostSummaryDraft, type PostSummaryPrompt } from './post-summary.prompt';
 
 const DEFAULT_INFORMATIVE_POST_SUMMARY_INSTRUCTIONS = `다음 글을 3문장으로 요약해 줘. 3문장에 담기 어려울 때만 4문장으로 쓴다. 문장을 줄여도 결론의 교훈과 남은 과제는 빼지 않는다.
 - 요약을 읽는 사람은 본문을 읽기 전에 이 요약만으로 글이 무엇을 거쳐 어디에 이르는지 파악하려 한다.
@@ -35,7 +25,7 @@ export const DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT: PostSummaryPrompt = {
 export function toInformativePostSummaryRequest(
   body: string,
   prompt: PostSummaryPrompt,
-  rejected: readonly GuardrailsRejection<InformativePostSummaryDraft>[],
+  rejected: readonly GuardrailsRejection<PostSummaryDraft>[],
 ): TextGenerationRequest {
   return {
     instructions: prompt.instructions,
@@ -43,7 +33,7 @@ export function toInformativePostSummaryRequest(
     maxOutputTokens: prompt.maxOutputTokens,
   };
 
-  function toRejectionFeedback({ output, failure }: GuardrailsRejection<InformativePostSummaryDraft>): TextGenerationMessage[] {
+  function toRejectionFeedback({ output, failure }: GuardrailsRejection<PostSummaryDraft>): TextGenerationMessage[] {
     const feedback: TextGenerationMessage = {
       role: 'user',
       content: `<violation>${failure.explanation}</violation>\n앞의 요약은 지침을 어겼다. 처음부터 다시 써라.`,
@@ -52,15 +42,4 @@ export function toInformativePostSummaryRequest(
 
     return [{ role: 'assistant', content: output.text }, feedback];
   }
-}
-
-export function toPostSummarySentences(text: string): string[] {
-  return text
-    .split(SENTENCE_BOUNDARY)
-    .map((sentence) => sentence.trim())
-    .filter((sentence) => sentence.length > 0);
-}
-
-export function toInformativePostSummaryDraft(result: TextGenerationResult): InformativePostSummaryDraft {
-  return { ...result, sentences: toPostSummarySentences(result.text) };
 }

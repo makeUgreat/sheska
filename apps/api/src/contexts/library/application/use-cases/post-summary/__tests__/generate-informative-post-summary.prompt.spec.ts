@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type GuardrailsRejection } from '@kernels/application';
-import {
-  DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT,
-  type InformativePostSummaryDraft,
-  toInformativePostSummaryRequest,
-  toPostSummarySentences,
-} from '../generate-informative-post-summary.prompt';
+import { DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT, toInformativePostSummaryRequest } from '../generate-informative-post-summary.prompt';
+import { type PostSummaryDraft } from '../post-summary.prompt';
 
 describe('toInformativePostSummaryRequest', () => {
   it('본문을 그대로 user 메시지 하나로 보낸다', () => {
@@ -49,45 +45,7 @@ describe('toInformativePostSummaryRequest', () => {
   });
 });
 
-describe('toPostSummarySentences', () => {
-  it('"다." 뒤의 공백에서 문장을 나눈다', () => {
-    const sentences = toPostSummarySentences('첫 문장이다. 둘째 문장이다.');
-
-    expect(sentences).toEqual(['첫 문장이다.', '둘째 문장이다.']);
-  });
-
-  it('문장 사이의 줄바꿈도 문장 경계로 본다', () => {
-    const sentences = toPostSummarySentences('첫 문장이다.\n\n둘째 문장이다.');
-
-    expect(sentences).toEqual(['첫 문장이다.', '둘째 문장이다.']);
-  });
-
-  it('"다."가 아닌 마침표에서는 나누지 않는다', () => {
-    const sentences = toPostSummarySentences('Node.js 서버의 CPU가 0.389코어로 줄었다. 끝이다.');
-
-    expect(sentences).toEqual(['Node.js 서버의 CPU가 0.389코어로 줄었다.', '끝이다.']);
-  });
-
-  it('"다."로 끝나지 않는 문장은 다음 문장과 한 문장으로 본다', () => {
-    const sentences = toPostSummarySentences('첫 문장임. 둘째 문장이다.');
-
-    expect(sentences).toEqual(['첫 문장임. 둘째 문장이다.']);
-  });
-
-  it('문장 앞뒤 공백을 지운다', () => {
-    const sentences = toPostSummarySentences('  첫 문장이다.  ');
-
-    expect(sentences).toEqual(['첫 문장이다.']);
-  });
-
-  it('공백뿐인 글에서는 빈 목록을 돌려준다', () => {
-    const sentences = toPostSummarySentences('   ');
-
-    expect(sentences).toEqual([]);
-  });
-});
-
-function rejection(text: string, gate: string, explanation: string): GuardrailsRejection<InformativePostSummaryDraft> {
+function rejection(text: string, gate: string, explanation: string): GuardrailsRejection<PostSummaryDraft> {
   return {
     output: { text, model: 'claude-haiku-5-5', finishReason: 'completed', sentences: [] },
     failure: { gate, explanation },

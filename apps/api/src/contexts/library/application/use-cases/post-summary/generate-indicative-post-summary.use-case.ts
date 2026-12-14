@@ -11,7 +11,7 @@ import {
   POST_SUMMARY_TEXT_GENERATOR,
 } from '@contexts/library/library.di-tokens';
 import { toIndicativePostSummaryRequest } from './generate-indicative-post-summary.prompt';
-import { type PostSummaryPrompt, toPostSummarySentences } from './generate-informative-post-summary.prompt';
+import { type PostSummaryPrompt, toPostSummarySentences } from './post-summary.prompt';
 
 export interface GenerateIndicativePostSummaryCommand {
   readonly postId: string;

@@ -5,10 +5,8 @@ import { runExperiment } from '@arizeai/phoenix-client/experiments';
 import { z } from 'zod';
 import { callContext } from '@core/call-context';
 import { type TextGenerator } from '@contexts/library/application/ports';
-import {
-  DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT,
-  type PostSummaryPrompt,
-} from '@contexts/library/application/use-cases/post-summary/generate-informative-post-summary.prompt';
+import { DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT } from '@contexts/library/application/use-cases/post-summary/generate-informative-post-summary.prompt';
+import { type PostSummaryPrompt } from '@contexts/library/application/use-cases/post-summary/post-summary.prompt';
 import { GenerateInformativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-informative-post-summary.use-case';
 import {
   TextAnthropicGenerator,
