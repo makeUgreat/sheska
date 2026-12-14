@@ -1,11 +1,11 @@
 export { toErrorLogContext } from './error-log.mapper';
-export { type Gate, type GateFailure, type GateResult } from './gate';
+export { type FixableGate, type Gate, type GateFailure, type GateResult } from './gate';
 export {
   guardrails,
   type TextGenerationFinishReason,
   type TextGenerationGuardrails,
-  type TextGenerationGuardrailsOutcome,
-  type TextGenerationGuardrailsRejection,
+  type GuardrailsOutcome,
+  type GuardrailsRejection,
 } from './text-generation.guardrails';
 export { type LoggerPort } from './logger';
 export { LOGGER } from './logger.tokens';

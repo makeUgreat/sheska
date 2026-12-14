@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type Gate } from '../gate';
-import { guardrails, type TextGenerationFinishReason, type TextGenerationGuardrailsRejection } from '../text-generation.guardrails';
+import { type FixableGate, type Gate, type GateResult } from '../gate';
+import { guardrails, type TextGenerationFinishReason, type GuardrailsRejection } from '../text-generation.guardrails';
 
 interface Output {
   readonly text: string;
@@ -9,12 +9,17 @@ interface Output {
 
 const SHORT_GATE: Gate<Output> = {
   name: 'short',
-  judge: ({ text }) => ({ passed: text.length <= 5, explanation: `${text.length}자` }),
+  judge: ({ text }) => (text.length <= 5 ? { passed: true } : { passed: false, explanation: `${text.length}자` }),
 };
 
 const LOWERCASE_GATE: Gate<Output> = {
   name: 'lowercase',
-  judge: ({ text }) => ({ passed: text === text.toLowerCase(), explanation: text }),
+  judge: ({ text }) => (text === text.toLowerCase() ? { passed: true } : { passed: false, explanation: text }),
+};
+
+const LOWERCASE_FIX_GATE: FixableGate<Output> = {
+  ...LOWERCASE_GATE,
+  fix: (input) => ({ ...input, text: input.text.toLowerCase() }),
 };
 
 describe('guardrails', () => {
@@ -31,7 +36,7 @@ describe('guardrails', () => {
     '%s로 끝난 출력은 게이트를 판정하지 않고 다시 생성하지도 않고 거절한다',
     async (finishReason) => {
       const operation = vi.fn(() => Promise.resolve({ text: 'ok', finishReason }));
-      const judge = vi.fn(() => ({ passed: true, explanation: '' }));
+      const judge = vi.fn((): GateResult => ({ passed: true }));
 
       const outcome = await guardrails<Output>({ maxRegenerations: 2 }).check({ name: 'any', judge }, 'regenerate').execute(operation);
 
@@ -42,7 +47,7 @@ describe('guardrails', () => {
   );
 
   it('등록한 순서대로 판정하고 처음 실패한 게이트 뒤는 판정하지 않는다', async () => {
-    const laterJudge = vi.fn(() => ({ passed: true, explanation: '' }));
+    const laterJudge = vi.fn((): GateResult => ({ passed: true }));
     const laterGate: Gate<Output> = { name: 'later', judge: laterJudge };
 
     const outcome = await guardrails<Output>({ maxRegenerations: 0 })
@@ -64,7 +69,7 @@ describe('guardrails', () => {
   });
 
   it('regenerate 게이트가 실패하면 앞선 출력과 실패 사유를 넘겨 다시 생성한다', async () => {
-    const histories: (readonly TextGenerationGuardrailsRejection<Output>[])[] = [];
+    const histories: (readonly GuardrailsRejection<Output>[])[] = [];
 
     const outcome = await guardrails<Output>({ maxRegenerations: 1 })
       .check(SHORT_GATE, 'regenerate')
@@ -78,7 +83,7 @@ describe('guardrails', () => {
   });
 
   it('재생성 횟수를 다 쓰면 마지막 실패로 rejected를 돌려준다', async () => {
-    const operation = vi.fn((rejected: readonly TextGenerationGuardrailsRejection<Output>[]) =>
+    const operation = vi.fn((rejected: readonly GuardrailsRejection<Output>[]) =>
       Promise.resolve(completed('x'.repeat(6 + rejected.length))),
     );
 
@@ -86,6 +91,27 @@ describe('guardrails', () => {
 
     expect(outcome).toEqual({ kind: 'rejected', failure: { gate: 'short', explanation: '8자' } });
     expect(operation).toHaveBeenCalledTimes(3);
+  });
+
+  it('fix 게이트가 실패하면 고친 출력을 다음 게이트와 결과로 넘긴다', async () => {
+    const laterJudge = vi.fn((): GateResult => ({ passed: true }));
+
+    const outcome = await guardrails<Output>({ maxRegenerations: 1 })
+      .check(LOWERCASE_FIX_GATE, 'fix')
+      .check({ name: 'later', judge: laterJudge }, 'reject')
+      .execute(() => Promise.resolve(completed('LOUD')));
+
+    expect(outcome).toEqual({ kind: 'accepted', output: completed('loud') });
+    expect(laterJudge).toHaveBeenCalledWith(completed('loud'));
+  });
+
+  it('fix 게이트는 재생성 횟수를 쓰지 않는다', async () => {
+    const operation = vi.fn(() => Promise.resolve(completed('LOUD')));
+
+    const outcome = await guardrails<Output>({ maxRegenerations: 0 }).check(LOWERCASE_FIX_GATE, 'fix').execute(operation);
+
+    expect(outcome).toEqual({ kind: 'accepted', output: completed('loud') });
+    expect(operation).toHaveBeenCalledOnce();
   });
 
   it('operation이 던진 예외는 잡지 않고 그대로 전파한다', async () => {
