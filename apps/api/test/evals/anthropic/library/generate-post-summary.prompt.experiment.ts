@@ -1,14 +1,22 @@
+import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runExperiment } from '@arizeai/phoenix-client/experiments';
 import { z } from 'zod';
 import { callContext } from '@core/call-context';
 import { type TextGenerator } from '@contexts/library/application/ports';
-import { type PostSummaryPrompt } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.prompt';
+import {
+  DEFAULT_POST_SUMMARY_PROMPT,
+  type PostSummaryPrompt,
+} from '@contexts/library/application/use-cases/post-summary/generate-post-summary.prompt';
 import { GeneratePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.use-case';
-import { TextAnthropicGenerator } from '@contexts/library/infrastructure/text-generation/anthropic/text.anthropic.generator';
+import {
+  TextAnthropicGenerator,
+  type TextAnthropicGeneratorOptions,
+} from '@contexts/library/infrastructure/text-generation/anthropic/text.anthropic.generator';
+import { POST_SUMMARY_GENERATOR_OPTIONS } from '@contexts/library/library.module';
 import { createPhoenixClient, toExperimentMetadata } from '../../support/phoenix.connection';
 import { readAnthropicApiKey } from '../support/anthropic.connection';
-import { readGeneratePostSummaryExperimentSettings } from '../support/generate-post-summary.prompt.settings';
 import {
   CapturingPostSummaryRepository,
   EXAMPLE_POST_ID,
@@ -23,7 +31,20 @@ const argsSchema = z.object({
   'dry-run': z.coerce.number().int().positive().optional(),
   repetitions: z.coerce.number().int().positive().default(1),
   split: z.string().min(1).optional(),
+  instructions: z.string().min(1).optional(),
+  effort: z.enum(['low', 'medium', 'high', 'xhigh', 'max']).optional(),
+  'max-output-tokens': z.coerce.number().int().positive().optional(),
+  name: z.string().min(1).optional(),
 });
+
+type ExperimentArgs = z.infer<typeof argsSchema>;
+
+interface ExperimentSettings {
+  readonly name: string;
+  readonly prompt: PostSummaryPrompt;
+  readonly generator: TextAnthropicGeneratorOptions;
+  readonly instructionsFile: string | null;
+}
 
 const exampleInputSchema = z.object({ body: z.string() });
 
@@ -36,11 +57,15 @@ async function main(): Promise<void> {
         'dry-run': { type: 'string' },
         repetitions: { type: 'string' },
         split: { type: 'string' },
+        instructions: { type: 'string' },
+        effort: { type: 'string' },
+        'max-output-tokens': { type: 'string' },
+        name: { type: 'string' },
       },
     }).values,
   );
   const apiKey = readAnthropicApiKey();
-  const settings = readGeneratePostSummaryExperimentSettings();
+  const settings = toSettings(args);
 
   await runExperiment({
     client: createPhoenixClient(),
@@ -63,6 +88,25 @@ async function main(): Promise<void> {
       return summarize(generator, body, settings.prompt);
     },
   });
+}
+
+function toSettings(args: ExperimentArgs): ExperimentSettings {
+  const prompt: PostSummaryPrompt = {
+    instructions: args.instructions ? readFileSync(args.instructions, 'utf8').trimEnd() : DEFAULT_POST_SUMMARY_PROMPT.instructions,
+    maxOutputTokens: args['max-output-tokens'] ?? DEFAULT_POST_SUMMARY_PROMPT.maxOutputTokens,
+  };
+  const generator: TextAnthropicGeneratorOptions = {
+    ...POST_SUMMARY_GENERATOR_OPTIONS,
+    effort: args.effort ?? POST_SUMMARY_GENERATOR_OPTIONS.effort,
+  };
+  const instructionsName = args.instructions ? basename(args.instructions) : '운영 지침';
+
+  return {
+    name: args.name ?? `generate-post-summary ${generator.effort} ${prompt.maxOutputTokens} ${instructionsName}`,
+    prompt,
+    generator,
+    instructionsFile: args.instructions ?? null,
+  };
 }
 
 async function summarize(generator: TextGenerator, body: string, prompt: PostSummaryPrompt) {
