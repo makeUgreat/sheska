@@ -5,11 +5,9 @@ import { runExperiment } from '@arizeai/phoenix-client/experiments';
 import { z } from 'zod';
 import { callContext } from '@core/call-context';
 import { type TextGenerator } from '@contexts/library/application/ports';
-import {
-  DEFAULT_POST_SUMMARY_PROMPT,
-  type PostSummaryPrompt,
-} from '@contexts/library/application/use-cases/post-summary/generate-post-summary.prompt';
-import { GeneratePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.use-case';
+import { DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT } from '@contexts/library/application/use-cases/post-summary/generate-informative-post-summary.prompt';
+import { type PostSummaryPrompt } from '@contexts/library/application/use-cases/post-summary/post-summary.prompt';
+import { GenerateInformativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-informative-post-summary.use-case';
 import {
   TextAnthropicGenerator,
   type TextAnthropicGeneratorOptions,
@@ -92,8 +90,10 @@ async function main(): Promise<void> {
 
 function toSettings(args: ExperimentArgs): ExperimentSettings {
   const prompt: PostSummaryPrompt = {
-    instructions: args.instructions ? readFileSync(args.instructions, 'utf8').trimEnd() : DEFAULT_POST_SUMMARY_PROMPT.instructions,
-    maxOutputTokens: args['max-output-tokens'] ?? DEFAULT_POST_SUMMARY_PROMPT.maxOutputTokens,
+    instructions: args.instructions
+      ? readFileSync(args.instructions, 'utf8').trimEnd()
+      : DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT.instructions,
+    maxOutputTokens: args['max-output-tokens'] ?? DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT.maxOutputTokens,
   };
   const generator: TextAnthropicGeneratorOptions = {
     ...POST_SUMMARY_GENERATOR_OPTIONS,
@@ -112,13 +112,13 @@ function toSettings(args: ExperimentArgs): ExperimentSettings {
 async function summarize(generator: TextGenerator, body: string, prompt: PostSummaryPrompt) {
   const recorder = new RecordingTextGenerator(generator);
   const summaries = new CapturingPostSummaryRepository();
-  const useCase = new GeneratePostSummaryUseCase(new ExamplePostQuery(body), summaries, recorder, prompt, new SilentLogger());
+  const useCase = new GenerateInformativePostSummaryUseCase(new ExamplePostQuery(body), summaries, recorder, prompt, new SilentLogger());
 
   const result = await useCase.execute({ postId: EXAMPLE_POST_ID }, callContext({ deadlineMs: 90_000, maxRetries: 0 }));
 
   const last = recorder.results.at(-1);
   const drafts = recorder.results.map(({ text }) => text);
-  if (result.kind === 'skipped') throw new Error(`GeneratePostSummaryUseCase skipped the example: ${result.reason}`);
+  if (result.kind === 'skipped') throw new Error(`GenerateInformativePostSummaryUseCase skipped the example: ${result.reason}`);
   if (result.kind === 'failed') {
     const { failure } = result;
 
@@ -134,7 +134,7 @@ async function summarize(generator: TextGenerator, body: string, prompt: PostSum
   }
 
   const saved = summaries.saved?.getProps().outcome;
-  if (saved?.kind !== 'completed') throw new Error('GeneratePostSummaryUseCase did not save a completed summary');
+  if (saved?.kind !== 'completed') throw new Error('GenerateInformativePostSummaryUseCase did not save a completed summary');
 
   const { sentences, model } = saved;
   const text = sentences.join(' ');

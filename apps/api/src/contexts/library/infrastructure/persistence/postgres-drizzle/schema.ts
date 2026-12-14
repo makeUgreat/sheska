@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { bigint, customType, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { bigint, customType, index, integer, jsonb, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { type SourceFrontmatterProps } from '@contexts/library/domain';
 
 const tsvector = customType<{ data: string }>({
@@ -89,15 +89,20 @@ export const postViews = pgTable(
   ],
 );
 
-export const postSummaries = pgTable('post_summaries', {
-  postId: text('post_id')
-    .primaryKey()
-    .references(() => posts.id, { onDelete: 'cascade' }),
-  fingerprint: text('fingerprint').notNull(),
-  sentences: text('sentences').array(),
-  model: text('model'),
-  finishedAt: timestamp('finished_at', { withTimezone: true }).notNull(),
-});
+export const postSummaries = pgTable(
+  'post_summaries',
+  {
+    postId: text('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    fingerprint: text('fingerprint').notNull(),
+    sentences: text('sentences').array(),
+    model: text('model'),
+    finishedAt: timestamp('finished_at', { withTimezone: true }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.postId, table.kind] })],
+);
 
 export type PostViewRow = typeof postViews.$inferSelect;
 export type PostRow = typeof posts.$inferSelect;

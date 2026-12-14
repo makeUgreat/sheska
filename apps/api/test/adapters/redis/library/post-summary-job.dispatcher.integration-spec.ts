@@ -30,24 +30,31 @@ describe('PostSummaryJobBullMqDispatcher', () => {
     await app.close();
   });
 
-  it('post와 본문 fingerprint로 만든 ID의 job을 재시도 설정과 함께 넣는다', async () => {
-    await dispatcher.dispatch({ postId: 'post-1', fingerprint: 'fingerprint-1' });
+  it('post, 요약 종류, 본문 fingerprint로 만든 ID의 job을 재시도 설정과 함께 넣는다', async () => {
+    await dispatcher.dispatch({ postId: 'post-1', kind: 'indicative', fingerprint: 'fingerprint-1' });
 
-    const job = await queue.getJob('post-1-fingerprint-1');
-    expect(job?.data).toEqual({ postId: 'post-1' });
+    const job = await queue.getJob('post-1-indicative-fingerprint-1');
+    expect(job?.data).toEqual({ postId: 'post-1', kind: 'indicative' });
     expect(job?.opts).toMatchObject({ attempts: 5, backoff: { type: 'exponential', delay: 120_000 } });
   });
 
   it('같은 본문으로 다시 넣으면 job을 하나만 남긴다', async () => {
-    await dispatcher.dispatch({ postId: 'post-1', fingerprint: 'fingerprint-1' });
-    await dispatcher.dispatch({ postId: 'post-1', fingerprint: 'fingerprint-1' });
+    await dispatcher.dispatch({ postId: 'post-1', kind: 'informative', fingerprint: 'fingerprint-1' });
+    await dispatcher.dispatch({ postId: 'post-1', kind: 'informative', fingerprint: 'fingerprint-1' });
 
     await expect(queue.getJobCountByTypes('waiting')).resolves.toBe(1);
   });
 
   it('본문이 바뀌면 새 job을 넣는다', async () => {
-    await dispatcher.dispatch({ postId: 'post-1', fingerprint: 'fingerprint-1' });
-    await dispatcher.dispatch({ postId: 'post-1', fingerprint: 'fingerprint-2' });
+    await dispatcher.dispatch({ postId: 'post-1', kind: 'informative', fingerprint: 'fingerprint-1' });
+    await dispatcher.dispatch({ postId: 'post-1', kind: 'informative', fingerprint: 'fingerprint-2' });
+
+    await expect(queue.getJobCountByTypes('waiting')).resolves.toBe(2);
+  });
+
+  it('같은 본문이라도 요약 종류가 다르면 job을 따로 넣는다', async () => {
+    await dispatcher.dispatch({ postId: 'post-1', kind: 'informative', fingerprint: 'fingerprint-1' });
+    await dispatcher.dispatch({ postId: 'post-1', kind: 'indicative', fingerprint: 'fingerprint-1' });
 
     await expect(queue.getJobCountByTypes('waiting')).resolves.toBe(2);
   });

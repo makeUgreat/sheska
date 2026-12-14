@@ -4,15 +4,16 @@ import { SourceFingerprint } from '@contexts/library/domain';
 import { RequestPostSummaryUseCase } from '../request-post-summary.use-case';
 
 describe('RequestPostSummaryUseCase', () => {
-  it('post가 있으면 지금 본문의 fingerprint로 요약 job을 넣는다', async () => {
+  it('post가 있으면 지금 본문의 fingerprint로 요약 종류마다 job을 하나씩 넣는다', async () => {
     const { useCase, dispatcher } = setup(postResult('# Outbox\n본문'));
 
     await useCase.execute({ postId: 'post-1' });
 
-    expect(dispatcher.dispatch).toHaveBeenCalledWith({
-      postId: 'post-1',
-      fingerprint: SourceFingerprint.ofBody('# Outbox\n본문').unpack(),
-    });
+    const fingerprint = SourceFingerprint.ofBody('# Outbox\n본문').unpack();
+    expect(dispatcher.dispatch.mock.calls).toEqual([
+      [{ postId: 'post-1', kind: 'informative', fingerprint }],
+      [{ postId: 'post-1', kind: 'indicative', fingerprint }],
+    ]);
   });
 
   // nocap: library-summary-1

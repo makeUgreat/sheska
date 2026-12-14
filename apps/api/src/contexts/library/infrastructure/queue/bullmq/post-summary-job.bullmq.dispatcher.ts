@@ -10,12 +10,12 @@ export class PostSummaryJobBullMqDispatcher implements PostSummaryJobDispatcher 
     private readonly queue: Queue,
   ) {}
 
-  async dispatch({ postId, fingerprint }: PostSummaryJob): Promise<void> {
+  async dispatch({ postId, kind, fingerprint }: PostSummaryJob): Promise<void> {
     await this.queue.add(
       'generate-post-summary',
-      { postId },
+      { postId, kind },
       {
-        jobId: `${postId}-${fingerprint}`,
+        jobId: `${postId}-${kind}-${fingerprint}`,
         attempts: 5,
         backoff: { type: 'exponential', delay: 120_000 },
       },

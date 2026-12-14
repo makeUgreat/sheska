@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, count, desc, inArray, sql, type SQL } from 'drizzle-orm';
+import { and, count, desc, eq, inArray, sql, type SQL } from 'drizzle-orm';
 import { type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { NotFoundError } from '@core/errors';
-import { type PostSummaryOutcome } from '@contexts/library/domain';
+import { type PostSummaryKind, type PostSummaryOutcome } from '@contexts/library/domain';
 import {
   type PostQuery,
   type PostQueryFindCriteria,
@@ -138,7 +138,7 @@ export class PostPgDrizzleQuery implements PostQuery {
     }
 
     const [summaries, series] = await Promise.all([
-      this.findSummaries([row.post_id]),
+      this.findSummaries([row.post_id], 'informative'),
       row.series === null ? null : this.findSeriesWithPosts(row.series, row.post_id),
     ]);
 
@@ -187,7 +187,7 @@ export class PostPgDrizzleQuery implements PostQuery {
         id: row.id,
       }));
       const postIds = data.map((row) => row.id);
-      const [summaries, series] = await Promise.all([this.findSummaries(postIds), this.findSeries(postIds)]);
+      const [summaries, series] = await Promise.all([this.findSummaries(postIds, 'indicative'), this.findSeries(postIds)]);
 
       return this.toResult(data, nextCursor, summaries, series);
     } catch (error: unknown) {
@@ -234,7 +234,10 @@ export class PostPgDrizzleQuery implements PostQuery {
         id: row.id,
         score: row.searchScore,
       }));
-      const summaries = await this.findSummaries(data.map((row) => row.id));
+      const summaries = await this.findSummaries(
+        data.map((row) => row.id),
+        'indicative',
+      );
 
       return this.toSearchResult(data, nextCursor, query, summaries);
     } catch (error: unknown) {
@@ -432,13 +435,13 @@ export class PostPgDrizzleQuery implements PostQuery {
     };
   }
 
-  private async findSummaries(postIds: readonly string[]): Promise<Map<string, PostSummaryOutcome>> {
+  private async findSummaries(postIds: readonly string[], kind: PostSummaryKind): Promise<Map<string, PostSummaryOutcome>> {
     if (postIds.length === 0) return new Map();
 
     const rows = await this.db
       .select()
       .from(postsSchema.postSummaries)
-      .where(inArray(postsSchema.postSummaries.postId, [...postIds]));
+      .where(and(inArray(postsSchema.postSummaries.postId, [...postIds]), eq(postsSchema.postSummaries.kind, kind)));
 
     return new Map(rows.map((row) => [row.postId, PostSummaryPgDrizzleMapper.toOutcome(row)]));
   }

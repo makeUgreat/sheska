@@ -3,7 +3,7 @@ import { callContext } from '@core/call-context';
 import { InputTooLargeError, UnavailableError } from '@core/errors';
 import { type PostQueryResult, type TextGenerationResult } from '@contexts/library/application/ports';
 import { PostSummary, SourceFingerprint } from '@contexts/library/domain';
-import { GeneratePostSummaryUseCase } from '../generate-post-summary.use-case';
+import { GenerateInformativePostSummaryUseCase } from '../generate-informative-post-summary.use-case';
 
 const BODY = [
   '# Outbox',
@@ -15,7 +15,7 @@ const PROMPT = { instructions: '<role>요약 도구</role>', maxOutputTokens: 1_
 const SUMMARY = '이벤트를 트랜잭션과 함께 저장한다. relay가 이벤트를 브로커로 보낸다. 실패하면 다음 주기에 다시 보낸다.';
 const SUMMARY_SENTENCES = ['이벤트를 트랜잭션과 함께 저장한다.', 'relay가 이벤트를 브로커로 보낸다.', '실패하면 다음 주기에 다시 보낸다.'];
 
-describe('GeneratePostSummaryUseCase', () => {
+describe('GenerateInformativePostSummaryUseCase', () => {
   it('본문을 요약해 완료한 요약으로 저장한다', async () => {
     const { useCase, generator, summaries } = setup({
       result: completedResult(SUMMARY),
@@ -56,6 +56,7 @@ describe('GeneratePostSummaryUseCase', () => {
   it('같은 본문의 완료한 요약이 있으면 생성하지 않고 건너뛴다', async () => {
     const existing = PostSummary.complete({
       postId: 'post-1',
+      kind: 'informative',
       fingerprint: SourceFingerprint.ofBody(BODY),
       sentences: ['이미 만든 요약임'],
       model: 'claude-haiku-5-5',
@@ -72,7 +73,12 @@ describe('GeneratePostSummaryUseCase', () => {
 
   // nocap: library-summary-3
   it('같은 본문의 실패한 요약이 있으면 다시 생성한다', async () => {
-    const existing = PostSummary.fail({ postId: 'post-1', fingerprint: SourceFingerprint.ofBody(BODY), finishedAt: new Date() });
+    const existing = PostSummary.fail({
+      postId: 'post-1',
+      kind: 'informative',
+      fingerprint: SourceFingerprint.ofBody(BODY),
+      finishedAt: new Date(),
+    });
     const { useCase, summaries } = setup({ existing, result: completedResult(SUMMARY) });
 
     const result = await useCase.execute({ postId: 'post-1' }, CONTEXT);
@@ -198,7 +204,7 @@ describe('GeneratePostSummaryUseCase', () => {
   });
 });
 
-describe('GeneratePostSummaryUseCase.handleFailure', () => {
+describe('GenerateInformativePostSummaryUseCase.handleFailure', () => {
   // nocap: library-summary-6
   it('재시도를 모두 쓴 요약은 지금 본문의 실패한 요약으로 저장한다', async () => {
     const { useCase, summaries, logger, generator } = setup();
@@ -224,6 +230,7 @@ describe('GeneratePostSummaryUseCase.handleFailure', () => {
   it('같은 본문의 완료한 요약이 있으면 덮어쓰지 않는다', async () => {
     const existing = PostSummary.complete({
       postId: 'post-1',
+      kind: 'informative',
       fingerprint: SourceFingerprint.ofBody(BODY),
       sentences: ['이미 만든 요약임'],
       model: 'claude-haiku-5-5',
@@ -258,7 +265,7 @@ function setup(
       : vi.fn().mockResolvedValue(options.result ?? completedResult(SUMMARY)),
   };
   const logger = { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() };
-  const useCase = new GeneratePostSummaryUseCase(posts as never, summaries, generator, options.prompt ?? PROMPT, logger);
+  const useCase = new GenerateInformativePostSummaryUseCase(posts as never, summaries, generator, options.prompt ?? PROMPT, logger);
 
   return { useCase, generator, summaries, logger };
 }

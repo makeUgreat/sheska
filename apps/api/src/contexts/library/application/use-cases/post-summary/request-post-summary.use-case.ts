@@ -22,6 +22,7 @@ export class RequestPostSummaryUseCase {
 
     const fingerprint = SourceFingerprint.ofBody(post.body).unpack();
 
-    await this.dispatcher.dispatch({ postId: post.postId, fingerprint });
+    await this.dispatcher.dispatch({ postId: post.postId, kind: 'informative', fingerprint });
+    await this.dispatcher.dispatch({ postId: post.postId, kind: 'indicative', fingerprint });
   }
 }

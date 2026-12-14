@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { type PostSummary, type PostSummaryRepository, type PostSummaryRepositoryFindCriteria } from '@contexts/library/domain';
 import { classifyPostgresError, DATABASE_TOKENS } from '@kernels/infrastructure';
@@ -17,13 +17,17 @@ export class PostSummaryPgDrizzleRepository implements PostSummaryRepository {
     let row: schema.PostSummaryRow | undefined;
 
     try {
-      [row] = await this.db.select().from(schema.postSummaries).where(eq(schema.postSummaries.postId, criteria.postId)).limit(1);
+      [row] = await this.db
+        .select()
+        .from(schema.postSummaries)
+        .where(and(eq(schema.postSummaries.postId, criteria.postId), eq(schema.postSummaries.kind, criteria.kind)))
+        .limit(1);
     } catch (error: unknown) {
       const ErrorClass = classifyPostgresError(error);
       throw new ErrorClass({
         code: 'post_summary.find_failed',
         message: 'Post summary find operation failed',
-        details: { postId: criteria.postId },
+        details: { postId: criteria.postId, kind: criteria.kind },
         cause: error,
       });
     }
@@ -40,7 +44,7 @@ export class PostSummaryPgDrizzleRepository implements PostSummaryRepository {
         .insert(schema.postSummaries)
         .values(summaryInsert)
         .onConflictDoUpdate({
-          target: schema.postSummaries.postId,
+          target: [schema.postSummaries.postId, schema.postSummaries.kind],
           set: {
             fingerprint: summaryInsert.fingerprint,
             sentences: summaryInsert.sentences,
@@ -54,7 +58,7 @@ export class PostSummaryPgDrizzleRepository implements PostSummaryRepository {
       throw new ErrorClass({
         code: 'post_summary.upsert_failed',
         message: 'Post summary upsert operation failed',
-        details: { postId: summaryInsert.postId },
+        details: { postId: summaryInsert.postId, kind: summaryInsert.kind },
         cause: error,
       });
     }

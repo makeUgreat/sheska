@@ -5,6 +5,7 @@ import { type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
   PostSummary,
   SourceFingerprint,
+  type PostSummaryKind,
   type PostRepository,
   type PostSummaryRepository,
   type SourceRepository,
@@ -51,9 +52,10 @@ describe('PostSummaryPgDrizzleRepository', () => {
     return post.id;
   }
 
-  function buildCompleted(postId: string, fingerprint = 'fingerprint-1'): PostSummary {
+  function buildCompleted(postId: string, fingerprint = 'fingerprint-1', kind: PostSummaryKind = 'informative'): PostSummary {
     return PostSummary.complete({
       postId,
+      kind,
       fingerprint: SourceFingerprint.of(fingerprint),
       sentences: ['첫째 문장', '둘째 문장'],
       model: 'claude-haiku-5-5',
@@ -61,21 +63,23 @@ describe('PostSummaryPgDrizzleRepository', () => {
     });
   }
 
-  function buildFailed(postId: string, fingerprint = 'fingerprint-1'): PostSummary {
+  function buildFailed(postId: string, fingerprint = 'fingerprint-1', kind: PostSummaryKind = 'informative'): PostSummary {
     return PostSummary.fail({
       postId,
+      kind,
       fingerprint: SourceFingerprint.of(fingerprint),
       finishedAt: FINISHED_AT,
     });
   }
 
-  it('완료한 요약을 저장하고 post 식별자로 찾는다', async () => {
+  it('완료한 요약을 저장하고 post 식별자와 종류로 찾는다', async () => {
     const postId = await insertPost('Notes/post-summary-completed.md');
 
     await summaries.upsert(buildCompleted(postId));
-    const found = await summaries.find({ postId });
+    const found = await summaries.find({ postId, kind: 'informative' });
 
     expect(found?.id).toBe(postId);
+    expect(found?.getProps().kind).toBe('informative');
     expect(found?.getProps().fingerprint.unpack()).toBe('fingerprint-1');
     expect(found?.getProps().outcome).toEqual({ kind: 'completed', sentences: ['첫째 문장', '둘째 문장'], model: 'claude-haiku-5-5' });
     expect(found?.getProps().finishedAt).toEqual(FINISHED_AT);
@@ -85,7 +89,7 @@ describe('PostSummaryPgDrizzleRepository', () => {
     const postId = await insertPost('Notes/post-summary-failed.md');
 
     await summaries.upsert(buildFailed(postId));
-    const found = await summaries.find({ postId });
+    const found = await summaries.find({ postId, kind: 'informative' });
 
     expect(found?.getProps().outcome).toEqual({ kind: 'failed' });
   });
@@ -93,15 +97,33 @@ describe('PostSummaryPgDrizzleRepository', () => {
   it('요약이 없는 post는 null을 돌려준다', async () => {
     const postId = await insertPost('Notes/post-summary-missing.md');
 
-    expect(await summaries.find({ postId })).toBeNull();
+    expect(await summaries.find({ postId, kind: 'informative' })).toBeNull();
   });
 
-  it('같은 post에 다시 저장하면 이전 요약을 통째로 바꾼다', async () => {
+  it('같은 post에 종류가 다른 요약은 따로 저장한다', async () => {
+    const postId = await insertPost('Notes/post-summary-kinds.md');
+    await summaries.upsert(buildCompleted(postId, 'fingerprint-1', 'informative'));
+
+    await summaries.upsert(buildFailed(postId, 'fingerprint-2', 'indicative'));
+
+    const informative = await summaries.find({ postId, kind: 'informative' });
+    const indicative = await summaries.find({ postId, kind: 'indicative' });
+    expect(informative?.getProps().fingerprint.unpack()).toBe('fingerprint-1');
+    expect(informative?.getProps().outcome).toEqual({
+      kind: 'completed',
+      sentences: ['첫째 문장', '둘째 문장'],
+      model: 'claude-haiku-5-5',
+    });
+    expect(indicative?.getProps().fingerprint.unpack()).toBe('fingerprint-2');
+    expect(indicative?.getProps().outcome).toEqual({ kind: 'failed' });
+  });
+
+  it('같은 post에 같은 종류로 다시 저장하면 이전 요약을 통째로 바꾼다', async () => {
     const postId = await insertPost('Notes/post-summary-replace.md');
     await summaries.upsert(buildCompleted(postId, 'fingerprint-1'));
 
     await summaries.upsert(buildFailed(postId, 'fingerprint-2'));
-    const found = await summaries.find({ postId });
+    const found = await summaries.find({ postId, kind: 'informative' });
 
     expect(found?.getProps().fingerprint.unpack()).toBe('fingerprint-2');
     expect(found?.getProps().outcome).toEqual({ kind: 'failed' });
@@ -113,16 +135,16 @@ describe('PostSummaryPgDrizzleRepository', () => {
 
     await database.delete(schema.sources).where(eq(schema.sources.id, postId));
 
-    expect(await summaries.find({ postId })).toBeNull();
+    expect(await summaries.find({ postId, kind: 'informative' })).toBeNull();
   });
 
   it('문장과 모델 중 하나만 저장된 행은 복원하지 않는다', async () => {
     const postId = await insertPost('Notes/post-summary-partial.md');
     await database.execute(
-      sql`INSERT INTO post_summaries (post_id, fingerprint, sentences, model, finished_at) VALUES (${postId}, 'fingerprint-1', NULL, 'claude-haiku-5-5', ${FINISHED_AT})`,
+      sql`INSERT INTO post_summaries (post_id, kind, fingerprint, sentences, model, finished_at) VALUES (${postId}, 'informative', 'fingerprint-1', NULL, 'claude-haiku-5-5', ${FINISHED_AT})`,
     );
 
-    await expect(summaries.find({ postId })).rejects.toMatchObject({
+    await expect(summaries.find({ postId, kind: 'informative' })).rejects.toMatchObject({
       kind: 'invariant_violation',
       code: 'post_summary.partial_outcome',
     });

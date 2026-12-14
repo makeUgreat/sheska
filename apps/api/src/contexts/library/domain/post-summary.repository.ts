@@ -1,7 +1,8 @@
-import { type PostSummary } from './post-summary.aggregate';
+import { type PostSummary, type PostSummaryKind } from './post-summary.aggregate';
 
 export type PostSummaryRepositoryFindCriteria = {
   readonly postId: string;
+  readonly kind: PostSummaryKind;
 };
 
 export interface PostSummaryRepository {

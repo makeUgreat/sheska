@@ -219,7 +219,9 @@ describe('SourceDrizzleRepository', () => {
       const source = await repository.insert(buildSource({ externalSourceId }));
       await database.insert(schema.posts).values({ id: source.id });
       await database.insert(schema.postViews).values({ postId: source.id, ip: '203.0.113.1', client: 'browser', viewedAt: new Date() });
-      await database.insert(schema.postSummaries).values({ postId: source.id, fingerprint: 'fingerprint-1', finishedAt: new Date() });
+      await database
+        .insert(schema.postSummaries)
+        .values({ postId: source.id, kind: 'informative', fingerprint: 'fingerprint-1', finishedAt: new Date() });
       await database
         .insert(schema.sourceSyncJobs)
         .values({ id: `${source.id}-job`, sourceId: source.id, fingerprint: 'fingerprint-1', status: 'completed' });

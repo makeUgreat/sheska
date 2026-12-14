@@ -5,7 +5,8 @@ import { BullModule, getQueueToken } from '@nestjs/bullmq';
 import { type Queue } from 'bullmq';
 import { LOGGER } from '@kernels/application';
 import { POST_SUMMARY_QUEUE } from '@contexts/library/application/ports';
-import { GeneratePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-post-summary.use-case';
+import { GenerateIndicativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-indicative-post-summary.use-case';
+import { GenerateInformativePostSummaryUseCase } from '@contexts/library/application/use-cases/post-summary/generate-informative-post-summary.use-case';
 import { PostSummaryBullMqConsumer } from '@contexts/library/presentation/queue/bullmq/post-summary.bullmq.consumer';
 import { REDIS_TEST_URL } from '../support/redis.connection';
 
@@ -25,7 +26,8 @@ describe('PostSummaryBullMqConsumer', () => {
       imports: [BullModule.forRoot({ connection: REDIS_CONNECTION }), BullModule.registerQueue({ name: POST_SUMMARY_QUEUE })],
       providers: [
         PostSummaryBullMqConsumer,
-        { provide: GeneratePostSummaryUseCase, useValue: { execute, handleFailure } },
+        { provide: GenerateInformativePostSummaryUseCase, useValue: { execute, handleFailure } },
+        { provide: GenerateIndicativePostSummaryUseCase, useValue: { execute: vi.fn(), handleFailure: vi.fn() } },
         { provide: LOGGER, useValue: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() } },
       ],
     }).compile();
@@ -44,7 +46,11 @@ describe('PostSummaryBullMqConsumer', () => {
   it('queue에 들어온 job의 post로 요약을 만든다', async () => {
     execute.mockResolvedValue({ outcome: 'completed' });
 
-    const job = await queue.add('generate-post-summary', { postId: 'post-1' }, { jobId: 'post-1-fingerprint-1' });
+    const job = await queue.add(
+      'generate-post-summary',
+      { postId: 'post-1', kind: 'informative' },
+      { jobId: 'post-1-informative-fingerprint-1' },
+    );
     await vi.waitFor(async () => expect(await job.getState()).toBe('completed'), { timeout: 10_000 });
 
     expect(execute).toHaveBeenCalledWith({ postId: 'post-1' }, expect.objectContaining({ maxRetries: 0 }));
@@ -55,7 +61,11 @@ describe('PostSummaryBullMqConsumer', () => {
     execute.mockRejectedValue(new Error('overloaded'));
     handleFailure.mockResolvedValue(undefined);
 
-    const job = await queue.add('generate-post-summary', { postId: 'post-1' }, { jobId: 'post-1-fingerprint-1', attempts: 2 });
+    const job = await queue.add(
+      'generate-post-summary',
+      { postId: 'post-1', kind: 'informative' },
+      { jobId: 'post-1-informative-fingerprint-1', attempts: 2 },
+    );
     await vi.waitFor(async () => expect(await job.getState()).toBe('failed'), { timeout: 10_000 });
 
     await vi.waitFor(() => expect(handleFailure).toHaveBeenCalledWith({ postId: 'post-1' }));
