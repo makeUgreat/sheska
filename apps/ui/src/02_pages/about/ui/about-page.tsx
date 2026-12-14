@@ -77,13 +77,15 @@ function ProfileHeader({ profile, action }: { profile: Profile; action: ReactNod
     <header className="min-w-0 wrap-anywhere">
       <div className="flex items-start justify-between gap-3">
         <h1 className="flex min-w-0 flex-wrap items-baseline gap-x-3.5 gap-y-1">
-          <span className="min-w-0 text-headline-lg font-medium tracking-[-0.03em]">{profile.name}</span>{' '}
+          <span className="relative min-w-0 text-headline-lg font-medium tracking-[-0.03em] before:absolute before:top-[15px] before:-left-4 before:h-[34px] before:w-[3px] before:bg-accent lg:before:-left-[26px]">
+            {profile.name}
+          </span>{' '}
           <span className="min-w-0 font-mono text-[15px] font-normal text-text-muted">{profile.englishName}</span>
         </h1>
         {action && <span className="mt-3">{action}</span>}
       </div>
-      <div className="mt-7 grid max-w-[46ch] gap-[22px] leading-[1.85] text-pretty break-keep text-text-secondary">
-        <p className="border-b border-plate-line pb-[22px] text-[20px] leading-[1.65] tracking-[-0.01em] whitespace-pre-line text-text-primary">
+      <div className="mt-4 grid max-w-[46ch] gap-[22px] leading-[1.85] text-pretty break-keep text-text-secondary">
+        <p className="mb-[18px] text-[24px] font-medium leading-[1.45] tracking-[-0.02em] whitespace-pre-line text-text-primary">
           {profile.headline}
         </p>
         {toBioParagraphs(profile.bio).map((runs, index) => (
