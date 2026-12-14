@@ -6,6 +6,7 @@ import { IamModule } from '@contexts/iam';
 import { ownerPasswordSecretConfig } from '@contexts/iam/infrastructure/owner-password/secret/owner-password.secret.config';
 import { LibraryModule } from '@contexts/library/library.module';
 import { NotebookModule } from '@contexts/notebook';
+import { PortfolioModule } from '@contexts/portfolio';
 import { ollamaConfig } from '@contexts/ingestion/infrastructure/embedding/ollama-http/ollama-http.config';
 import { anthropicConfig } from '@contexts/library/infrastructure/text-generation/anthropic/anthropic.config';
 import { IngestionModule } from '@contexts/ingestion/ingestion.module';
@@ -49,6 +50,7 @@ import { RedisModule } from './redis/redis.module';
     IngestionModule.forRoot(),
     IamModule.forRoot(),
     NotebookModule.forRoot(),
+    PortfolioModule.forRoot(),
     OutboxModule,
   ],
   providers: [

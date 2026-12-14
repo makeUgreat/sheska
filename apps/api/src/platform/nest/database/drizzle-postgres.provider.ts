@@ -5,6 +5,7 @@ import * as librarySchema from '@contexts/library/infrastructure/persistence/pos
 import * as ingestionSchema from '@contexts/ingestion/infrastructure/persistence/postgres-drizzle/schema';
 import * as iamSchema from '@contexts/iam/infrastructure/persistence/postgres-drizzle/schema';
 import * as notebookSchema from '@contexts/notebook/infrastructure/persistence/postgres-drizzle/schema';
+import * as portfolioSchema from '@contexts/portfolio/infrastructure/persistence/postgres-drizzle/schema';
 import { outboxSchema } from '@kernels/infrastructure';
 
 const schema = {
@@ -12,6 +13,7 @@ const schema = {
   ...ingestionSchema,
   ...iamSchema,
   ...notebookSchema,
+  ...portfolioSchema,
   ...outboxSchema,
 };
 
