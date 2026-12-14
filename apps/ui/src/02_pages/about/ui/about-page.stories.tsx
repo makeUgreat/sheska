@@ -114,6 +114,15 @@ export const PreviewClickOpensProject: Story = {
   },
 };
 
+export const OwnerPageLoadDoesNotFocusEdit: Story = {
+  name: '소유자가 페이지를 처음 열 때는 고치기 버튼에 포커스를 주지 않는다',
+  tags: ['!dev'],
+  decorators: [withProfile(PROFILE, 'owner')],
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole('button', { name: '소개 고치기' })).not.toHaveFocus();
+  },
+};
+
 export const GuestCannotEdit: Story = {
   name: '방문자에게는 소개 고치기 버튼이 없다',
   tags: ['!dev'],
@@ -141,6 +150,7 @@ export const OwnerEditsInPlace: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
 
     await expect(await canvas.findByRole('heading', { level: 1 })).toHaveTextContent('김철수 hash_kim');
+    await expect(canvas.getByRole('button', { name: '소개 고치기' })).toHaveFocus();
   },
 };
 
@@ -154,6 +164,7 @@ export const OwnerCancels: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }));
 
     await expect(canvas.getByRole('heading', { level: 1 })).toHaveTextContent('김진명 hash_kim');
+    await expect(canvas.getByRole('button', { name: '소개 고치기' })).toHaveFocus();
   },
 };
 

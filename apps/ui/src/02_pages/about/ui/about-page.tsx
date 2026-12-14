@@ -14,7 +14,7 @@ const HOVER_LIFT = `${HOVER_MOTION} group-hover:-translate-y-1 group-has-focus-v
 
 /** stretched link: 제목 링크의 ::after가 article 전체를 덮어 카드 어디를 눌러도 이동한다. */
 const CARD_LINK =
-  'focus:outline-none after:absolute after:-inset-2.5 after:rounded-[18px] focus-visible:after:ring-2 focus-visible:after:ring-accent';
+  'focus:outline-none after:absolute after:-inset-2.5 after:z-10 after:rounded-[18px] focus-visible:after:ring-2 focus-visible:after:ring-accent';
 
 const PREVIEW_POSITION = 'absolute left-[9%] top-[11%] w-[106%] max-w-none';
 
@@ -113,13 +113,19 @@ function ProfileSlot() {
   const owner = useViewer() === 'owner';
   const { data, isSuccess } = useProfile();
   const [editing, setEditing] = useState(false);
+  const [returnFocus, setReturnFocus] = useState(false);
   const profile = data?.profile ?? null;
-  const edit = owner && <EditProfileButton onClick={() => setEditing(true)} />;
+  const edit = owner && <EditProfileButton onClick={() => setEditing(true)} autoFocus={returnFocus} />;
+
+  function closeEditor() {
+    setEditing(false);
+    setReturnFocus(true);
+  }
 
   if (editing) {
     return (
       <header className="min-w-0">
-        <ProfileForm profile={profile} onClose={() => setEditing(false)} />
+        <ProfileForm profile={profile} onClose={closeEditor} />
       </header>
     );
   }
