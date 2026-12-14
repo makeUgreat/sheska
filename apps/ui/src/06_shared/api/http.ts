@@ -48,6 +48,13 @@ export class HttpClient {
     return this.request(path, schema, init);
   }
 
+  async put<T>(path: string, body: unknown, schema: ResponseSchema<T>): Promise<T> {
+    return this.request(path, schema, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+  }
+
   async patch<T>(path: string, body: unknown, schema: ResponseSchema<T>): Promise<T> {
     return this.request(path, schema, {
       method: 'PATCH',

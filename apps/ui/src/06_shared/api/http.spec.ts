@@ -241,6 +241,29 @@ describe('HttpClient', () => {
     });
   });
 
+  describe('put', () => {
+    it('JSON body로 PUT 요청을 보낸다', async () => {
+      const response = { resourceId: 'resource-1', status: 'active' };
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue({
+          ok: true,
+          json: () => Promise.resolve(response),
+        }),
+      );
+
+      const result = await client.put('/resources/resource-1', { status: 'active' }, passthrough);
+
+      expect(fetch).toHaveBeenCalledWith('http://localhost:3000/resources/resource-1', {
+        method: 'PUT',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'active' }),
+      });
+      expect(result).toEqual(response);
+    });
+  });
+
   describe('patch', () => {
     it('JSON body로 PATCH 요청을 보낸다', async () => {
       const response = { resourceId: 'resource-1', status: 'active' };
