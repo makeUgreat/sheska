@@ -29,12 +29,12 @@ export function FootnoteSection({ children }: { children?: ReactNode }) {
 }
 
 export function FootnoteList({ children }: { children?: ReactNode }) {
-  return <ol className="m-0 list-none p-0 [counter-reset:footnote]">{children}</ol>;
+  return <ol className="m-0 grid list-none grid-cols-[minmax(28px,max-content)_1fr] gap-x-1 p-0 [counter-reset:footnote]">{children}</ol>;
 }
 
 const ITEM =
-  'relative mb-2.5 grid grid-cols-[28px_1fr] gap-x-1 [counter-increment:footnote] [&>*]:col-start-2 ' +
-  "before:col-start-1 before:row-start-1 before:font-mono before:text-[12px]/[22px] before:font-medium before:text-text-muted before:content-['['_counter(footnote)_']'_/_''] " +
+  'relative col-span-full mb-2.5 grid grid-cols-subgrid [counter-increment:footnote] [&>*]:col-start-2 ' +
+  "before:col-start-1 before:row-start-1 before:whitespace-nowrap before:font-mono before:text-[12px]/[22px] before:font-medium before:text-text-muted before:content-['['_counter(footnote)_']'_/_''] " +
   '[&>p]:mb-0 [&>p+p]:mt-1.5 [&>p]:text-[14px]/[22px] [&>p]:text-text-muted ' +
   "target:before:text-accent-strong target:[&>p]:text-text-primary target:after:absolute target:after:inset-y-1 target:after:-left-3.5 target:after:w-0.5 target:after:rounded-full target:after:bg-accent target:after:content-['']";
 
