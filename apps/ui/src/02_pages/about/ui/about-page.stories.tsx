@@ -1,5 +1,5 @@
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
-import { expect } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { type Profile } from '@/entities/profile';
@@ -63,15 +63,27 @@ export const Owner: Story = {
 };
 
 export const ShowsProfileInPlace: Story = {
-  name: '이름, 영어 이름, 헤드라인, 자기소개를 각 자리에 그리고 **는 굵게 그린다',
+  name: '이름, 영어 이름, 자기소개를 각 자리에 그리고 헤드라인은 그리지 않으며 **는 굵게 그린다',
   tags: ['!dev'],
   play: async ({ canvas }) => {
     const heading = await canvas.findByRole('heading', { level: 1 });
 
-    await expect(heading).toHaveTextContent('김진명 hash_kim');
-    await expect(canvas.getByText(/^좋은 설계는 사람과 AI 모두에게/)).toBeVisible();
+    await expect(heading).toHaveTextContent(/^김진명$/);
+    await expect(canvas.getByText('hash_kim')).toBeVisible();
+    await expect(canvas.queryByText(/^좋은 설계는 사람과 AI 모두에게/)).toBeNull();
     await expect(canvas.getByText('의존성 관리').tagName).toBe('STRONG');
     await expect(canvas.queryByText(/\*\*/)).toBeNull();
+  },
+};
+
+export const ContactLinks: Story = {
+  name: '영어 이름 줄에 이메일과 GitHub 연락처 링크를 그린다',
+  tags: ['!dev'],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('heading', { level: 1 });
+
+    await expect(canvas.getByRole('link', { name: 'Email' })).toHaveAttribute('href', 'mailto:jmsavemail@gmail.com');
+    await expect(canvas.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/makeUgreat');
   },
 };
 
@@ -89,7 +101,8 @@ export const CardLinkNamesOnlyTheProject: Story = {
   name: '카드 링크는 서비스 이름으로만 읽힌다',
   tags: ['!dev'],
   play: async ({ canvas }) => {
-    const links = canvas.getAllByRole('link');
+    const projects = within(canvas.getByRole('region', { name: /Projects/ }));
+    const links = projects.getAllByRole('link');
 
     await expect(links.map((link) => link.textContent)).toEqual(['Sheska', 'Siru', 'Nocap', 'Home Cluster']);
     await expect(canvas.getByRole('link', { name: 'Nocap' })).toHaveAttribute('href', '/about/nocap');
@@ -149,7 +162,7 @@ export const OwnerEditsInPlace: Story = {
     await userEvent.type(name, '김철수');
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
 
-    await expect(await canvas.findByRole('heading', { level: 1 })).toHaveTextContent('김철수 hash_kim');
+    await expect(await canvas.findByRole('heading', { level: 1 })).toHaveTextContent(/^김철수$/);
     await expect(canvas.getByRole('button', { name: '소개 고치기' })).toHaveFocus();
   },
 };
@@ -163,7 +176,7 @@ export const OwnerCancels: Story = {
     await userEvent.type(canvas.getByRole('textbox', { name: '이름' }), '추가');
     await userEvent.click(canvas.getByRole('button', { name: 'Cancel' }));
 
-    await expect(canvas.getByRole('heading', { level: 1 })).toHaveTextContent('김진명 hash_kim');
+    await expect(canvas.getByRole('heading', { level: 1 })).toHaveTextContent(/^김진명$/);
     await expect(canvas.getByRole('button', { name: '소개 고치기' })).toHaveFocus();
   },
 };
