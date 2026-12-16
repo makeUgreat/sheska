@@ -40,20 +40,6 @@ function AboutIcon({ hat }: { hat: boolean }) {
   );
 }
 
-/** Octicons mark-github. 칸을 꽉 채우면 posts 아이콘보다 넓어 보여서 24 격자에서 지름 22로 줄였다. */
-function GitHubIcon({ hat }: { hat: boolean }) {
-  return (
-    <svg aria-hidden="true" className="h-6 w-6 overflow-visible" viewBox="0 0 24 24">
-      <path
-        fill="currentColor"
-        transform="translate(1 1) scale(1.375)"
-        d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
-      />
-      {hat && <SantaHat transform="translate(7.2 -5.4) rotate(12 6 6)" />}
-    </svg>
-  );
-}
-
 /**
  * 터미널 창 윗변 바로 위에 놓는다.
  * 그림의 오른쪽 끝을 창 끝에서 24px 안쪽에 둔다.
@@ -62,15 +48,13 @@ function GitHubIcon({ hat }: { hat: boolean }) {
 export function HeroLinks({
   articlesHref,
   aboutHref,
-  githubHref,
   commands,
   onPreview,
 }: {
   articlesHref: string;
   aboutHref: string;
-  githubHref: string;
   /** 링크마다 같은 페이지를 여는 터미널 명령. */
-  commands: { posts: string; about: string; github: string };
+  commands: { posts: string; about: string };
   /** 링크에 마우스나 focus가 올라가면 그 명령을, 떠나면 undefined를 넘긴다. */
   onPreview: (command: string | undefined) => void;
 }) {
@@ -90,16 +74,6 @@ export function HeroLinks({
       <Link to={aboutHref} aria-label="about" className={SURFACE} {...previewOf(commands.about)}>
         <AboutIcon hat={winter} />
       </Link>
-      <a
-        href={githubHref}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="GitHub (opens in a new tab)"
-        className={SURFACE}
-        {...previewOf(commands.github)}
-      >
-        <GitHubIcon hat={winter} />
-      </a>
     </nav>
   );
 }
