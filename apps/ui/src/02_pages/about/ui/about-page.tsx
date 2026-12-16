@@ -76,11 +76,11 @@ function BioParagraph({ runs }: { runs: BioRun[] }) {
 const CONTACT_EMAIL = 'jmsavemail@gmail.com';
 
 const CONTACT_LINK =
-  'inline-flex h-7 items-center gap-1 rounded-sm transition-colors hover:text-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none';
+  'inline-flex size-8 items-center justify-center rounded-md transition-colors hover:text-accent-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none';
 
 function MailIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[16.4px]">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[19.6px]">
       <rect x="1.5" y="5" width="21" height="15" rx="2.5" fill="currentColor" />
       <path
         d="M5 9l7 5 7-5"
@@ -96,7 +96,7 @@ function MailIcon() {
 
 function GitHubIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 16 16" className="size-[15px]">
+    <svg aria-hidden="true" viewBox="0 0 16 16" className="size-[18px]">
       <path
         fill="currentColor"
         d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
@@ -107,14 +107,12 @@ function GitHubIcon() {
 
 function ContactLinks() {
   return (
-    <p className="mr-[11.5px] flex shrink-0 gap-4 text-[15px] text-text-muted">
-      <a href={`mailto:${CONTACT_EMAIL}`} title={CONTACT_EMAIL} className={CONTACT_LINK}>
+    <p className="-my-0.5 mr-[4.5px] flex shrink-0 text-text-muted">
+      <a href={`mailto:${CONTACT_EMAIL}`} aria-label="Email" title={CONTACT_EMAIL} className={CONTACT_LINK}>
         <MailIcon />
-        Email
       </a>
-      <a href={GITHUB_PROFILE_URL} target="_blank" rel="noreferrer" className={CONTACT_LINK}>
+      <a href={GITHUB_PROFILE_URL} target="_blank" rel="noreferrer" aria-label="GitHub" title="GitHub" className={CONTACT_LINK}>
         <GitHubIcon />
-        GitHub
       </a>
     </p>
   );
@@ -124,11 +122,11 @@ function ProfileHeader({ profile, action }: { profile: Profile; action: ReactNod
   return (
     <header className="min-w-0 wrap-anywhere">
       <div className="flex items-start justify-between gap-3">
-        <h1 className="-mt-[7px] min-w-0 text-headline-lg font-medium tracking-[-0.03em]">{profile.name}</h1>
+        <h1 className="-mt-[7px] -ml-[0.05em] min-w-0 text-headline-lg font-medium tracking-[-0.03em]">{profile.name}</h1>
         {action && <span className="mt-3">{action}</span>}
       </div>
       <div className="mt-[4.5px] flex max-w-[46ch] items-center justify-between gap-3">
-        <p className="ml-[9.75px] min-w-0 font-mono text-[15px] text-text-muted">{profile.englishName}</p>
+        <p className="ml-[7.5px] min-w-0 font-mono text-[15px] text-text-muted">{profile.englishName}</p>
         <ContactLinks />
       </div>
       <div className="mt-[22px] grid max-w-[46ch] gap-[22px] leading-[1.85] text-pretty break-keep text-text-secondary">
