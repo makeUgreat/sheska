@@ -44,7 +44,6 @@ const meta = {
   args: {
     articlesHref: '/posts',
     aboutHref: '/about',
-    githubHref: 'https://github.com/makeUgreat',
   },
 } satisfies Meta<typeof LandingHero>;
 
@@ -132,8 +131,8 @@ export const LinkPreviewOutsideHome: Story = {
     await userEvent.type(await canvas.findByLabelText('guest@hash:~$'), 'cd /dev{Enter}');
     await canvas.findByLabelText('guest@hash:/dev$');
 
-    await userEvent.hover(canvas.getByRole('link', { name: 'GitHub (opens in a new tab)' }));
+    await userEvent.hover(canvas.getByRole('link', { name: 'about' }));
 
-    await expect(await canvas.findByText('open ~/github')).toBeDefined();
+    await expect(await canvas.findByText('open ~/about')).toBeDefined();
   },
 };

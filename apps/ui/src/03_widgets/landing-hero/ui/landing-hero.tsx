@@ -14,7 +14,7 @@ import { WinterLogo } from './winter/winter-logo';
 /** figlet small 글꼴. 웹 글꼴에 없는 블록 문자 대신 ASCII만 써서 폭이 어긋나지 않는다. */
 const LOGO = [' _  _   _   ___ _  _ ', '| || | /_\\ / __| || |', '| __ |/ _ \\\\__ \\ __ |', '|_||_/_/ \\_\\___/_||_|'].join('\n');
 
-export function LandingHero({ articlesHref, aboutHref, githubHref }: { articlesHref: string; aboutHref: string; githubHref: string }) {
+export function LandingHero({ articlesHref, aboutHref }: { articlesHref: string; aboutHref: string }) {
   const terminal = useRef<TerminalHandle>(null);
   const { viewer, directory, commands: shellCommands, prompt } = useShellCommands();
   const [preview, setPreview] = useState<string>();
@@ -34,8 +34,7 @@ export function LandingHero({ articlesHref, aboutHref, githubHref }: { articlesH
           <HeroLinks
             articlesHref={articlesHref}
             aboutHref={aboutHref}
-            githubHref={githubHref}
-            commands={{ posts: openCommand('posts'), about: openCommand('about'), github: openCommand('github') }}
+            commands={{ posts: openCommand('posts'), about: openCommand('about') }}
             onPreview={setPreview}
           />
           <TerminalWindow
