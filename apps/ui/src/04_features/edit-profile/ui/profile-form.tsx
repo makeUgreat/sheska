@@ -5,11 +5,10 @@ import { ACTION_BUTTON, Spinner } from '@/shared/ui';
 const MAX_LENGTH = {
   name: 30,
   englishName: 50,
-  headline: 200,
   bio: 10_000,
 } as const;
 
-const EMPTY: Profile = { name: '', englishName: '', headline: '', bio: '' };
+const EMPTY: Profile = { name: '', englishName: '', bio: '' };
 
 const INPUT =
   'block w-full rounded-md border border-outline-variant/25 bg-page-background px-3.5 py-2.5 text-body-md leading-[1.7] text-text-primary caret-accent outline-none transition-colors focus:border-accent motion-reduce:transition-none';
@@ -40,11 +39,10 @@ export function ProfileForm({ profile, onClose }: { profile: Profile | null; onC
   const lengths = {
     name: values.name.trim().length,
     englishName: values.englishName.trim().length,
-    headline: values.headline.trim().length,
     bio: values.bio.trim().length,
   };
-  const filled = lengths.name > 0 && lengths.englishName > 0 && lengths.headline > 0 && lengths.bio > 0;
-  const withinLimit = lengths.headline <= MAX_LENGTH.headline && lengths.bio <= MAX_LENGTH.bio;
+  const filled = lengths.name > 0 && lengths.englishName > 0 && lengths.bio > 0;
+  const withinLimit = lengths.bio <= MAX_LENGTH.bio;
   const canSave = filled && withinLimit && !writeProfile.isPending;
 
   function change(key: keyof Profile) {
@@ -80,14 +78,6 @@ export function ProfileForm({ profile, onClose }: { profile: Profile | null; onC
           />
         </Field>
       </div>
-      <Field label="헤드라인" aside={<Counter length={lengths.headline} max={MAX_LENGTH.headline} />}>
-        <textarea
-          value={values.headline}
-          onChange={change('headline')}
-          rows={3}
-          className={`${INPUT} resize-y text-[18px] leading-[1.6]`}
-        />
-      </Field>
       <Field
         label="자기소개"
         aside={

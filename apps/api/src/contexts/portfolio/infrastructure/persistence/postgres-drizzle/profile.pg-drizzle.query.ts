@@ -21,7 +21,6 @@ export class ProfilePgDrizzleQuery implements ProfileQuery {
         .select({
           name: schema.profiles.name,
           englishName: schema.profiles.englishName,
-          headline: schema.profiles.headline,
           bio: schema.profiles.bio,
         })
         .from(schema.profiles)

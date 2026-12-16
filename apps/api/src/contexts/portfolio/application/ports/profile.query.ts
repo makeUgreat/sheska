@@ -1,7 +1,6 @@
 export type ProfileQueryView = {
   readonly name: string;
   readonly englishName: string;
-  readonly headline: string;
   readonly bio: string;
 };
 
