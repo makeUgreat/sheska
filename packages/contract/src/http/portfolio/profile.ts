@@ -8,8 +8,6 @@ const profileSchema = z.object({
   name: z.string(),
   /** 이름 옆에 함께 쓰는 영어 이름이다. */
   englishName: z.string(),
-  /** 소유자가 어떤 사람인지 한두 문장으로 말한다. */
-  headline: z.string(),
   /** 자기소개 본문이다. 줄바꿈을 그대로 준다. */
   bio: z.string(),
 });
@@ -38,8 +36,6 @@ export const ProfileApi = {
       name: z.string().trim().min(1).max(30),
       /** 앞뒤 공백은 서버가 지운다. 지운 뒤 1자에서 50자다. */
       englishName: z.string().trim().min(1).max(50),
-      /** 앞뒤 공백은 서버가 지운다. 지운 뒤 1자에서 200자다. */
-      headline: z.string().trim().min(1).max(200),
       /** 앞뒤 공백은 서버가 지운다. 지운 뒤 1자에서 10,000자다. 줄바꿈은 그대로 저장한다. */
       bio: z.string().trim().min(1).max(10_000),
     }),

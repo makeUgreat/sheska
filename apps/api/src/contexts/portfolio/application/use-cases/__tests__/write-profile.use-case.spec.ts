@@ -5,7 +5,6 @@ import { WriteProfileUseCase } from '../write-profile.use-case';
 const COMMAND = {
   name: ' 홍길동 ',
   englishName: ' Gildong Hong ',
-  headline: ' 한 줄 헤드라인 ',
   bio: '  첫 문단\n\n둘째 문단 \n',
 };
 
@@ -25,7 +24,6 @@ describe('WriteProfileUseCase', () => {
     expect(result).toEqual({
       name: '홍길동',
       englishName: 'Gildong Hong',
-      headline: '한 줄 헤드라인',
       bio: '첫 문단\n\n둘째 문단',
     });
   });
@@ -33,7 +31,6 @@ describe('WriteProfileUseCase', () => {
   it.each([
     ['name', 'profile.invalid_name'],
     ['englishName', 'profile.invalid_english_name'],
-    ['headline', 'profile.invalid_headline'],
     ['bio', 'profile.invalid_bio'],
   ] as const)('%s가 비면 저장하지 않고 %s를 던진다', async (field, code) => {
     const profiles = buildProfiles();

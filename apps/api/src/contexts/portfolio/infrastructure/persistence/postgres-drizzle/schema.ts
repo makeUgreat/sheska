@@ -4,7 +4,7 @@ export const profiles = pgTable('profiles', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   englishName: text('english_name').notNull(),
-  headline: text('headline').notNull(),
+  headline: text('headline'),
   bio: text('bio').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });

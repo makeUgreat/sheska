@@ -6,7 +6,6 @@ export class ProfilePgDrizzleMapper {
     return Profile.restore({
       name: row.name,
       englishName: row.englishName,
-      headline: row.headline,
       bio: row.bio,
       updatedAt: row.updatedAt,
     });
@@ -19,7 +18,6 @@ export class ProfilePgDrizzleMapper {
       id: profile.id,
       name: props.name.unpack(),
       englishName: props.englishName.unpack(),
-      headline: props.headline.unpack(),
       bio: props.bio.unpack(),
       updatedAt: profile.updatedAt,
     };

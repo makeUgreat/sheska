@@ -10,7 +10,6 @@ import { ProjectPage } from './project-page';
 const PROFILE: Profile = {
   name: '김진명',
   englishName: 'hash_kim',
-  headline: '좋은 설계는 사람과 AI 모두에게 통한다고 생각합니다. 요즘은 그 판단을 감이 아닌 숫자로 확인하는 일에 관심이 있습니다.',
   bio: [
     '개발을 하면서 자주 마주하는 질문은 지금 만든 구조를 내년에도 부담 없이 고칠 수 있는가입니다. 그래서 그동안은 나와 동료가 이해하고 수정하기 좋은 코드를 기준으로 **의존성 관리**, **도메인 모델 설계**, **명확한 계약**을 살펴 왔습니다.',
     '최근에는 AI와 함께 개발하는 비중이 커지면서 사람보다 AI가 다루기 좋은 코드를 짜는 편이 더 맞다고 생각하게 되었습니다. 흥미로운 건 막상 시도해 보니 **사람에게 좋은 설계가 AI에게도 유리하게 작용**한다는 점입니다. 의존성이 정리되어 있으면 AI가 볼 범위가 좁아지고 도메인 모델은 맥락을 전달하며 명확한 계약은 결과의 일관성을 지켜줍니다. 그래서 무엇이 좋은 설계인지 고민하고 판단하는 역량이 여전히(더 정확히는 아직은) 가치있다고 여깁니다.',
@@ -63,14 +62,13 @@ export const Owner: Story = {
 };
 
 export const ShowsProfileInPlace: Story = {
-  name: '이름, 영어 이름, 자기소개를 각 자리에 그리고 헤드라인은 그리지 않으며 **는 굵게 그린다',
+  name: '이름, 영어 이름, 자기소개를 각 자리에 그리고 **는 굵게 그린다',
   tags: ['!dev'],
   play: async ({ canvas }) => {
     const heading = await canvas.findByRole('heading', { level: 1 });
 
     await expect(heading).toHaveTextContent(/^김진명$/);
     await expect(canvas.getByText('hash_kim')).toBeVisible();
-    await expect(canvas.queryByText(/^좋은 설계는 사람과 AI 모두에게/)).toBeNull();
     await expect(canvas.getByText('의존성 관리').tagName).toBe('STRONG');
     await expect(canvas.queryByText(/\*\*/)).toBeNull();
   },

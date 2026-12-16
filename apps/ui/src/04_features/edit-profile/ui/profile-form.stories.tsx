@@ -10,7 +10,6 @@ type HttpCall = (path: string, ...rest: unknown[]) => Promise<unknown>;
 const PROFILE: Profile = {
   name: '홍길동',
   englishName: 'Gildong Hong',
-  headline: '한두 문장으로 나를 소개합니다.',
   bio: '첫 문단에 **굵은 글자**가 있습니다.\n\n둘째 문단입니다.',
 };
 
@@ -82,21 +81,6 @@ export const BlankFieldCannotSave: Story = {
     await userEvent.clear(englishName);
     await userEvent.type(englishName, '   ');
 
-    await expect(canvas.getByRole('button', { name: 'Save' })).toBeDisabled();
-  },
-};
-
-export const HeadlineTooLong: Story = {
-  name: '헤드라인이 200자를 넘으면 글자 수로 알리고 저장할 수 없다',
-  tags: ['!dev'],
-  play: async ({ canvas, userEvent }) => {
-    const headline = canvas.getByRole('textbox', { name: /헤드라인/ });
-
-    await userEvent.clear(headline);
-    await userEvent.click(headline);
-    await userEvent.paste('a'.repeat(201));
-
-    await expect(canvas.getByText('201 / 200')).toBeVisible();
     await expect(canvas.getByRole('button', { name: 'Save' })).toBeDisabled();
   },
 };

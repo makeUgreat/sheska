@@ -25,7 +25,6 @@ export class ProfilePgDrizzleRepository implements ProfileRepository {
           set: {
             name: profileInsert.name,
             englishName: profileInsert.englishName,
-            headline: profileInsert.headline,
             bio: profileInsert.bio,
             updatedAt: profileInsert.updatedAt,
           },

@@ -20,7 +20,6 @@ const OWNER = { permissions: ['profile:manage'] } as const;
 const PROFILE = {
   name: '홍길동',
   englishName: 'Gildong Hong',
-  headline: '한 줄 헤드라인',
   bio: '첫 문단\n\n둘째 문단',
 };
 
@@ -104,9 +103,8 @@ describe('ProfileHttpController', () => {
       ['이름이 비면', { name: ' ' }],
       ['이름이 30자를 넘으면', { name: 'a'.repeat(31) }],
       ['영어 이름이 50자를 넘으면', { englishName: 'a'.repeat(51) }],
-      ['헤드라인이 200자를 넘으면', { headline: 'a'.repeat(201) }],
       ['자기소개가 10,000자를 넘으면', { bio: 'a'.repeat(10_001) }],
-      ['필드가 빠지면', { headline: undefined }],
+      ['필드가 빠지면', { bio: undefined }],
     ])('%s 400 request.validation_failed이다', async (_, override) => {
       const response = await request(httpServer)
         .put('/profile')
