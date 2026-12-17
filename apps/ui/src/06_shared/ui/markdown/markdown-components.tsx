@@ -217,7 +217,9 @@ const components: Components = {
       {children}
     </blockquote>
   ),
-  hr: () => <hr className="my-12 h-auto border-0 text-center font-serif text-[22px] leading-none text-accent before:content-['⁂'_/_'']" />,
+  hr: () => (
+    <hr className="my-12 h-auto border-0 bg-[linear-gradient(var(--color-plate-line),var(--color-plate-line)),linear-gradient(var(--color-plate-line),var(--color-plate-line))] bg-[size:calc(50%-24px)_1px] bg-[position:left_center,right_center] bg-no-repeat text-center font-serif text-[16px] leading-none text-accent before:content-['⁂'_/_'']" />
+  ),
   a: ({ node, children, href, id, 'aria-describedby': describedBy, 'aria-label': label }) => {
     if (node?.properties.dataFootnoteRef) {
       return (
