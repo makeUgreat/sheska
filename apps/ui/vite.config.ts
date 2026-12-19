@@ -35,7 +35,7 @@ export default defineConfig(({ mode }) => {
         replacement: fileURLToPath(new URL(target, import.meta.url)),
       })),
     },
-    build: { assetsInlineLimit: neverInlineFonts },
+    build: { outDir: 'dist/client', assetsInlineLimit: neverInlineFonts },
     server: { proxy: apiProxy },
     preview: { proxy: apiProxy },
     test: {
