@@ -30,6 +30,7 @@
     "scripts/**/*.ts",
     "worker/**/*.ts",
     "vite.config.ts",
+    "vite.worker.config.ts",
     ".storybook/**/*.ts"
   ]
 }
