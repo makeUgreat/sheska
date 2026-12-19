@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router-dom';
 import { AboutPage, ProjectPage } from '@/pages/about';
 import { LandingPage } from '@/pages/landing';
 import { MemosPage } from '@/pages/memos';
+import { NotFoundPage } from '@/pages/not-found';
 import { PostDetailPage } from '@/pages/post-detail';
 import { PostsPage } from '@/pages/posts';
 import { PostViewsPage } from '@/pages/post-views';
@@ -22,6 +23,7 @@ export const routes: RouteObject[] = [
       { path: '/posts/:id', element: <PostDetailPage /> },
       { path: '/posts/:id/views', element: <PostViewsPage /> },
       { path: '/memos', element: <MemosPage /> },
+      { path: '*', element: <NotFoundPage /> },
     ],
   },
 ];
