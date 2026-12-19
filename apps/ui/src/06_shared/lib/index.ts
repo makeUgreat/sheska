@@ -5,4 +5,4 @@ export { type CopyResult, useCopyToClipboard } from './use-copy-to-clipboard';
 export { useInfiniteScroll } from './use-infinite-scroll';
 export { type RevealPhase, useStagedReveal } from './use-staged-reveal';
 export { SeasonProvider, useSeason, type Season } from './season';
-export { parseOutline, type Heading } from './markdown';
+export { extractMarkdownBlocks, markdownToPlainText, parseOutline, type Heading } from './markdown';
