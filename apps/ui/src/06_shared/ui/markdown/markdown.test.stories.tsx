@@ -44,6 +44,21 @@ export const GfmTable: Story = {
   },
 };
 
+export const GfmTableHtmlBreak: Story = {
+  name: '표 셀 안의 <br>은 글자가 아니라 줄바꿈으로 렌더한다',
+  tags: ['!dev'],
+  args: {
+    body: ['| 축 | 결정 |', '| --- | --- |', '| **목적** | 첫 줄<br>둘째 줄<br />셋째 줄 |'].join('\n'),
+  },
+  play: async ({ canvas }) => {
+    const table = canvas.getByRole('table');
+    const [, decisionCell] = within(table).getAllByRole('cell');
+
+    await expect(decisionCell.querySelectorAll('br')).toHaveLength(2);
+    await expect(decisionCell.textContent).not.toContain('<br');
+  },
+};
+
 export const Strikethrough: Story = {
   name: '취소선 문법을 del로 렌더한다',
   tags: ['!dev'],

@@ -3,12 +3,13 @@ import remarkParse from 'remark-parse';
 import { type PluggableList, unified } from 'unified';
 import { OBSIDIAN_SYNTAX } from './obsidian';
 import { remarkHeadingId } from './remark-heading-id';
+import { remarkHtmlBreak } from './remark-html-break';
 
 /**
  * 렌더러와 `parseOutline`이 이 목록 하나를 같이 써야 같은 트리를 얻는다.
  * Heading id는 wiki link가 label로 바뀐 뒤에 새겨야 slug가 화면 글자와 맞는다.
  */
-export const MARKDOWN_PLUGINS: PluggableList = [...OBSIDIAN_SYNTAX, remarkHeadingId];
+export const MARKDOWN_PLUGINS: PluggableList = [...OBSIDIAN_SYNTAX, remarkHtmlBreak, remarkHeadingId];
 
 const processor = unified().use(remarkParse).use(MARKDOWN_PLUGINS);
 
