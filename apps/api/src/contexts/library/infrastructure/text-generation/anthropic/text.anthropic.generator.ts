@@ -12,9 +12,12 @@ import { type CallContext } from '@core/call-context';
 import { type TextGenerationFinishReason } from '@kernels/application';
 import { classifyInfrastructureRetry, parseRetryAfterMs, resiliencePipeline, type ResilienceAttempt } from '@kernels/infrastructure';
 import { type TextGenerationRequest, type TextGenerationResult, type TextGenerator } from '@contexts/library/application/ports';
-import { type AnthropicConfig } from './anthropic.config';
 
 const PROMPT_TOO_LONG_MESSAGE = 'prompt is too long';
+
+export interface AnthropicConfig {
+  readonly apiKey: string;
+}
 
 export interface TextAnthropicGeneratorOptions {
   readonly model: 'claude-haiku-5-5' | 'claude-sonnet-5-5' | 'claude-opus-5-5';

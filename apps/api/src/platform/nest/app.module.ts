@@ -8,7 +8,7 @@ import { LibraryModule } from '@contexts/library/library.module';
 import { NotebookModule } from '@contexts/notebook';
 import { PortfolioModule } from '@contexts/portfolio';
 import { ollamaConfig } from '@contexts/ingestion/infrastructure/embedding/ollama-http/ollama-http.config';
-import { anthropicConfig } from '@contexts/library/infrastructure/text-generation/anthropic/anthropic.config';
+import { textGenerationConfig } from '@contexts/library/infrastructure/text-generation/text-generation.config';
 import { IngestionModule } from '@contexts/ingestion/ingestion.module';
 import { attachmentContentR2Config } from '@contexts/library/infrastructure/attachment-content/r2/attachment-content.r2.config';
 import { databaseConfig } from './database/database.config';
@@ -36,7 +36,7 @@ import { RedisModule } from './redis/redis.module';
         redisConfig,
         ollamaConfig,
         attachmentContentR2Config,
-        anthropicConfig,
+        textGenerationConfig,
         ownerPasswordSecretConfig,
       ],
     }),
