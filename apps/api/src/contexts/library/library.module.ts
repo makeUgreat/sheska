@@ -48,10 +48,10 @@ import { GenerateIndicativePostSummaryUseCase } from '@contexts/library/applicat
 import { DEFAULT_INDICATIVE_POST_SUMMARY_PROMPT } from '@contexts/library/application/use-cases/post-summary/generate-indicative-post-summary.prompt';
 import { PostSummaryBullMqConsumer } from '@contexts/library/presentation/queue/bullmq/post-summary.bullmq.consumer';
 import {
-  TextAnthropicGenerator,
-  type TextAnthropicGeneratorOptions,
-} from '@contexts/library/infrastructure/text-generation/anthropic/text.anthropic.generator';
-import { anthropicConfig, type AnthropicConfig } from '@contexts/library/infrastructure/text-generation/anthropic/anthropic.config';
+  createTextGenerator,
+  type TextGeneratorOptionsByProvider,
+} from '@contexts/library/infrastructure/text-generation/text-generator.factory';
+import { textGenerationConfig, type TextGenerationConfig } from '@contexts/library/infrastructure/text-generation/text-generation.config';
 import { POST_SUMMARY_QUEUE } from '@contexts/library/application/ports';
 import {
   type SourceEmbeddingLookup as IngestionSourceEmbeddingLookup,
@@ -85,7 +85,10 @@ import {
   ATTACHMENT_CONTENT_STORE,
 } from './library.di-tokens';
 
-export const POST_SUMMARY_GENERATOR_OPTIONS: TextAnthropicGeneratorOptions = { model: 'claude-haiku-5-5', effort: 'medium' };
+export const POST_SUMMARY_GENERATOR_OPTIONS: TextGeneratorOptionsByProvider = {
+  anthropic: { model: 'claude-haiku-5-5', effort: 'medium' },
+  gemini: { model: 'gemini-4-hydrogen', thinkingLevel: 'medium' },
+};
 
 export type LibraryModuleOptions = Record<string, never>;
 
@@ -233,8 +236,8 @@ export class LibraryModule {
         },
         {
           provide: POST_SUMMARY_TEXT_GENERATOR,
-          useFactory: (config: AnthropicConfig) => new TextAnthropicGenerator(config, POST_SUMMARY_GENERATOR_OPTIONS),
-          inject: [anthropicConfig.KEY],
+          useFactory: (config: TextGenerationConfig) => createTextGenerator(config, POST_SUMMARY_GENERATOR_OPTIONS),
+          inject: [textGenerationConfig.KEY],
         },
       ],
     };

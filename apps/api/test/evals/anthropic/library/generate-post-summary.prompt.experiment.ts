@@ -96,8 +96,8 @@ function toSettings(args: ExperimentArgs): ExperimentSettings {
     maxOutputTokens: args['max-output-tokens'] ?? DEFAULT_INFORMATIVE_POST_SUMMARY_PROMPT.maxOutputTokens,
   };
   const generator: TextAnthropicGeneratorOptions = {
-    ...POST_SUMMARY_GENERATOR_OPTIONS,
-    effort: args.effort ?? POST_SUMMARY_GENERATOR_OPTIONS.effort,
+    ...POST_SUMMARY_GENERATOR_OPTIONS.anthropic,
+    effort: args.effort ?? POST_SUMMARY_GENERATOR_OPTIONS.anthropic.effort,
   };
   const instructionsName = args.instructions ? basename(args.instructions) : '운영 지침';
 
