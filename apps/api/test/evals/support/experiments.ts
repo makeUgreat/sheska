@@ -3,7 +3,8 @@ import { buildPostSummaryExperiment } from '../experiments/post-summary/experime
 import { type PhoenixExperiment } from './phoenix.runner';
 
 export const EXPERIMENTS = {
-  'post-summary': buildPostSummaryExperiment,
+  'post-summary:anthropic': () => buildPostSummaryExperiment('anthropic'),
+  'post-summary:gemini': () => buildPostSummaryExperiment('gemini'),
 } as const satisfies Record<string, () => PhoenixExperiment>;
 
 export type ExperimentRegistry = typeof EXPERIMENTS;
