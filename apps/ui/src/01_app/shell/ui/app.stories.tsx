@@ -307,3 +307,15 @@ export const HashLinkMovesOnce: Story = {
     await waitFor(() => expect(window.scrollY).toBe(atNote));
   },
 };
+
+export const NoVerticalOverscroll: Story = {
+  name: '세로 overscroll로 문서가 화면 틀 밖으로 밀리지 않는다',
+  tags: ['!dev'],
+  ...appAt('/posts'),
+  play: async ({ canvas }) => {
+    await canvas.findByRole('heading', { level: 1, name: 'Posts' });
+
+    await expect(getComputedStyle(document.documentElement).overscrollBehaviorY).toBe('none');
+    await expect(getComputedStyle(document.body).overscrollBehaviorY).toBe('none');
+  },
+};
