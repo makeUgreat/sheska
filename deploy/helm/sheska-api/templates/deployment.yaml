@@ -1,3 +1,5 @@
+{{- $textGenerationProvider := required "textGeneration.provider가 필요합니다." .Values.textGeneration.provider }}
+{{- $textGenerationSecretName := required (printf "textGeneration.secrets.%s가 필요합니다." $textGenerationProvider) (index .Values.textGeneration.secrets $textGenerationProvider) }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -35,8 +37,10 @@ spec:
               value: /run/secrets/attachment-storage/access-key-id
             - name: ATTACHMENT_STORAGE_SECRET_ACCESS_KEY_FILE
               value: /run/secrets/attachment-storage/secret-access-key
-            - name: ANTHROPIC_API_KEY_FILE
-              value: /run/secrets/anthropic/api-key
+            - name: TEXT_GENERATION_PROVIDER
+              value: {{ $textGenerationProvider | quote }}
+            - name: TEXT_GENERATION_API_KEY_FILE
+              value: /run/secrets/text-generation/api-key
             - name: OWNER_PASSWORD_FILE
               value: /run/secrets/owner-password/password
             - name: CORS_ORIGINS
@@ -76,8 +80,8 @@ spec:
             - name: attachment-storage
               mountPath: /run/secrets/attachment-storage
               readOnly: true
-            - name: anthropic
-              mountPath: /run/secrets/anthropic
+            - name: text-generation
+              mountPath: /run/secrets/text-generation
               readOnly: true
             - name: owner-password
               mountPath: /run/secrets/owner-password
@@ -87,9 +91,9 @@ spec:
         - name: attachment-storage
           secret:
             secretName: {{ .Values.attachmentStorage.secretName }}
-        - name: anthropic
+        - name: text-generation
           secret:
-            secretName: {{ .Values.anthropic.secretName }}
+            secretName: {{ $textGenerationSecretName }}
         - name: owner-password
           secret:
             secretName: {{ .Values.ownerPassword.secretName }}
