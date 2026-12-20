@@ -147,6 +147,7 @@
 
 html {
   scrollbar-gutter: stable;
+  overscroll-behavior-y: none;
 }
 
 body {
@@ -154,6 +155,7 @@ body {
   min-width: 320px;
   min-height: 100vh;
   background: var(--color-page-background);
+  overscroll-behavior-y: none;
 }
 
 @keyframes bounce-x {
