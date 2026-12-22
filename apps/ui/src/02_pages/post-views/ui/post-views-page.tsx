@@ -1,10 +1,13 @@
 import { useParams } from 'react-router-dom';
 import { PostViews } from '@/widgets/post-views';
+import { useDocumentTitle } from '@/shared/lib';
 import { BackLink } from '@/shared/ui';
 
 /** 제목을 띄우지 않는다. 띄우려면 본문까지 담긴 상세 응답을 한 번 더 받아야 한다. */
 export function PostViewsPage() {
   const { id } = useParams<{ id: string }>();
+
+  useDocumentTitle('View history');
 
   return (
     <main className="min-h-screen bg-page-background px-4 pb-24">

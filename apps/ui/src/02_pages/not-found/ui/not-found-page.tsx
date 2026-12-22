@@ -1,3 +1,5 @@
+import { useDocumentTitle } from '@/shared/lib';
+
 const GHOST = 'h-2 rounded-[3px] bg-outline-variant/6';
 const GHOST_STRONG = 'h-[22px] rounded bg-outline-variant/9';
 const GHOST_SUB = 'h-[13px] rounded-[3px] bg-outline-variant/7';
@@ -13,6 +15,8 @@ const PARAGRAPH_LINES = [
 ] as const;
 
 export function NotFoundPage() {
+  useDocumentTitle('Not Found');
+
   return (
     <main className="mx-auto max-w-measure px-4 pb-32 pt-20">
       <div aria-hidden="true" className={FADE_OUT}>

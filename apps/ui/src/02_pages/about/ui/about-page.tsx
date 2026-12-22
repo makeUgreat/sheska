@@ -5,6 +5,7 @@ import { GITHUB_PROFILE_URL } from '@/features/terminal-browse';
 import { type Profile, useProfile } from '@/entities/profile';
 import { PROJECTS, type Project } from '@/entities/project';
 import { useViewer } from '@/entities/session';
+import { useDocumentTitle } from '@/shared/lib';
 import { type BioRun, toBioParagraphs } from '../model/bio';
 
 const HOVER_MOTION = 'transition-transform duration-[600ms] ease-[cubic-bezier(0.2,0.7,0.3,1)] motion-reduce:transition-none';
@@ -179,6 +180,8 @@ function ProfileSlot() {
 }
 
 export function AboutPage() {
+  useDocumentTitle('About');
+
   return (
     <main className="mx-auto grid max-w-[1152px] gap-14 px-gutter pb-20 pt-12 lg:grid-cols-2 lg:gap-20 lg:px-14 lg:pb-28 lg:pt-18">
       <ProfileSlot />

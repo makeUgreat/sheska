@@ -2,6 +2,8 @@ import { Link, useParams } from 'react-router-dom';
 import { useSource, useSyncJob } from '@/entities/source';
 import { DeleteSourcePanel } from '@/features/delete-source';
 import { PublishPostPanel } from '@/features/publish-post';
+import { HttpError } from '@/shared/api';
+import { useDocumentTitle } from '@/shared/lib';
 import { EmptyState, ErrorState, Markdown } from '@/shared/ui';
 import { SourceFileSection } from './source-file-section';
 import { SourceSyncSection } from './source-sync-section';
@@ -34,11 +36,21 @@ function FrontmatterSection({ frontmatter }: { frontmatter: Record<string, unkno
   );
 }
 
+function resolveSourceDocumentTitle({ sourceTitle, error }: { sourceTitle: string | undefined; error: Error | null }): string {
+  if (error instanceof HttpError && error.status === 404) return 'Not Found';
+  if (error) return 'Source';
+  if (!sourceTitle) return 'Not Found';
+
+  return sourceTitle;
+}
+
 export function SourceDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { data: source, isLoading, error } = useSource(id);
   const { data: polledSyncJob } = useSyncJob(source?.latestSyncJob, source?.sourceId);
   const displayedSyncJob = polledSyncJob ?? source?.latestSyncJob ?? null;
+
+  useDocumentTitle(resolveSourceDocumentTitle({ sourceTitle: source?.title, error }), { skip: isLoading });
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">

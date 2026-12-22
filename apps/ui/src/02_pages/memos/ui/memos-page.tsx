@@ -1,7 +1,10 @@
 import { MemoComposer } from '@/features/write-memo';
 import { MemoList } from '@/widgets/memo-list';
+import { useDocumentTitle } from '@/shared/lib';
 
 export function MemosPage() {
+  useDocumentTitle('Memos');
+
   return (
     <main className="min-h-screen bg-page-background px-4 pb-32 pt-16">
       <div className="mx-auto max-w-measure">
