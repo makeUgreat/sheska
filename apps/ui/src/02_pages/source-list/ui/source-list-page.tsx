@@ -1,6 +1,9 @@
 import { SourceList } from '@/widgets/source-list';
+import { useDocumentTitle } from '@/shared/lib';
 
 export function SourceListPage() {
+  useDocumentTitle('Sources');
+
   return (
     <main className="min-h-screen bg-page-background px-4 pb-32 pt-16">
       <div className="mx-auto max-w-measure">

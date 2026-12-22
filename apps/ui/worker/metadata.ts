@@ -1,4 +1,7 @@
-export const SITE_NAME = 'HASH';
+import { formatPageTitle, SITE_NAME } from '../src/06_shared/lib/page-title';
+
+export { formatPageTitle, SITE_NAME };
+
 export const SITE_LOCALE = 'ko_KR';
 export const DEFAULT_SITE_DESCRIPTION = 'Hash의 개발 블로그. 생각하고 배운 것들을 기록합니다.';
 export const POSTS_PAGE_DESCRIPTION = 'Hash의 개발 블로그 글 목록입니다.';
@@ -15,13 +18,6 @@ export interface DocumentMetadata {
   readonly noindex?: boolean;
   readonly ogType?: OpenGraphType;
   readonly jsonLd?: Record<string, unknown>;
-}
-
-export function formatPageTitle(title?: string): string {
-  const trimmed = title?.trim();
-  if (!trimmed) return SITE_NAME;
-
-  return `${trimmed} | ${SITE_NAME}`;
 }
 
 export function toDescription(text: string, maxLength = DEFAULT_DESCRIPTION_MAX_LENGTH): string {

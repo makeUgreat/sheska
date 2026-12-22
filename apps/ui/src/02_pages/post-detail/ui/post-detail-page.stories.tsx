@@ -320,3 +320,25 @@ export const BackLink: Story = {
     await expect((link as HTMLAnchorElement).href).toContain('/posts');
   },
 };
+
+export const DocumentTitleFromPost: Story = {
+  name: 'post를 받으면 document.title을 글 제목으로 갱신한다',
+  tags: ['!dev'],
+  decorators: [withPage(buildMockHttpClient().client)],
+  play: async ({ canvas }) => {
+    await canvas.findByRole('heading', { level: 1, name: '테스트 포스트' });
+
+    await expect(document.title).toBe('테스트 포스트 | HASH');
+  },
+};
+
+export const DocumentTitleNotFound: Story = {
+  name: 'post가 404면 document.title을 Not Found로 갱신한다',
+  tags: ['!dev'],
+  decorators: [withPage(buildMockHttpClient({ get: fn(() => Promise.reject(new HttpError(404, 'Not Found'))) }).client)],
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByRole('alert')).toBeDefined());
+
+    await expect(document.title).toBe('Not Found | HASH');
+  },
+};

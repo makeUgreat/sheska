@@ -319,3 +319,22 @@ export const NoVerticalOverscroll: Story = {
     await expect(getComputedStyle(document.body).overscrollBehaviorY).toBe('none');
   },
 };
+
+export const DocumentTitleFollowsNavigation: Story = {
+  name: '없는 경로에서 랜딩과 다른 페이지로 이동하면 document.title이 현재 페이지에 맞게 바뀐다',
+  tags: ['!dev'],
+  ...appAt('/does-not-exist'),
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByRole('heading', { name: '페이지를 찾을 수 없습니다' });
+    await expect(document.title).toBe('Not Found | HASH');
+
+    await userEvent.click(canvas.getByRole('link', { name: 'HASH' }));
+    await waitFor(() => expect(document.title).toBe('HASH'));
+
+    await userEvent.click(canvas.getByRole('link', { name: 'posts' }));
+    await waitFor(() => expect(document.title).toBe('Posts | HASH'));
+
+    await userEvent.click(canvas.getByRole('link', { name: 'about' }));
+    await waitFor(() => expect(document.title).toBe('About | HASH'));
+  },
+};

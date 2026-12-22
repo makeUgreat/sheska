@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useDocumentTitle } from '@/shared/lib';
 import { EmptyState } from '@/shared/ui';
 import { findProject, type ProjectLink } from '@/entities/project';
 
@@ -84,6 +85,8 @@ function ProjectLinks({ links }: { links: readonly ProjectLink[] }) {
 export function ProjectPage() {
   const { slug } = useParams<{ slug: string }>();
   const project = slug ? findProject(slug) : undefined;
+
+  useDocumentTitle(project ? project.name : 'Not Found');
 
   if (!project) {
     return (
